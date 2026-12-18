@@ -235,7 +235,7 @@ export default function App() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search castles, lakes, spas, Bogenschießen, cities…"
+            placeholder="Search castles, salt mines, distilleries, spas, lakes, cities…"
             className="h-9.5 w-full rounded-full bg-[#F4F5F7] pr-9 pl-9.5 text-[13px] text-[#0B0D12] outline-none transition placeholder:text-[#8A91A0] focus:bg-white focus:ring-1 focus:ring-[#0B0D12]"
           />
           {searchQuery && (
