@@ -6,6 +6,7 @@ import { CATEGORIES } from '../data/presets';
 import { formatReviewCount } from '../utils/ranking';
 import { STATIC_CATEGORY_FALLBACKS, toFastThumbUrl } from '../utils/photos';
 import { formatNumber, TRANSLATIONS, type Lang } from '../i18n';
+import { attachGermanyFocusOverlay } from '../utils/germanyFocusLayer';
 
 interface StartPageProps {
   lang: Lang;
@@ -173,11 +174,17 @@ export function StartPage({
     dotsLayerRef.current = dotsGroup;
     demoLayerRef.current = demoGroup;
 
-    const ro = new ResizeObserver(() => map.invalidateSize({ animate: false }));
+    const focusOverlay = attachGermanyFocusOverlay(map, { blurPx: 2.8, satellite: false });
+
+    const ro = new ResizeObserver(() => {
+      map.invalidateSize({ animate: false });
+      focusOverlay.update();
+    });
     ro.observe(mapContainerRef.current);
 
     return () => {
       ro.disconnect();
+      focusOverlay.destroy();
       map.remove();
       mapRef.current = null;
       canvasRef.current = null;

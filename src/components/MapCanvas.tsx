@@ -25,6 +25,10 @@ import {
   TRANSLATIONS,
   type Lang,
 } from '../i18n';
+import {
+  attachGermanyFocusOverlay,
+  type GermanyFocusHandle,
+} from '../utils/germanyFocusLayer';
 
 interface MapCanvasProps {
   lang: Lang;
@@ -76,6 +80,7 @@ export function MapCanvas({
   const routeLayerRef = useRef<L.LayerGroup | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
   const canvasRendererRef = useRef<L.Canvas | null>(null);
+  const focusOverlayRef = useRef<GermanyFocusHandle | null>(null);
 
   const [satellite, setSatellite] = useState(false);
   const [viewState, setViewState] = useState<{
@@ -165,11 +170,19 @@ export function MapCanvas({
     map.on('zoomend', onMove);
     onMove();
 
-    const ro = new ResizeObserver(() => map.invalidateSize({ animate: false }));
+    const focusOverlay = attachGermanyFocusOverlay(map, { blurPx: 3.2, satellite: false });
+    focusOverlayRef.current = focusOverlay;
+
+    const ro = new ResizeObserver(() => {
+      map.invalidateSize({ animate: false });
+      focusOverlay.update();
+    });
     ro.observe(containerRef.current);
 
     return () => {
       ro.disconnect();
+      focusOverlay.destroy();
+      focusOverlayRef.current = null;
       map.remove();
       mapRef.current = null;
       tileLayerRef.current = null;
@@ -195,6 +208,7 @@ export function MapCanvas({
         maxZoom: 18,
       }
     ).addTo(map);
+    focusOverlayRef.current?.setSatellite(satellite);
   }, [satellite]);
 
   // Smooth flyTo
