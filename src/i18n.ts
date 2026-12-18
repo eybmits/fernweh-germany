@@ -80,7 +80,7 @@ export interface Translations {
       { title: string; chip: string },
     ];
     exploreMap: string;
-    liveRatingsBadge: string;
+    photographedPlaces: (count: string) => string;
     demoRegion: string;
     saved: string;
     save: string;
@@ -89,7 +89,6 @@ export interface Translations {
     list: string;
     map: string;
     backToStart: string;
-    bilderbuch: string;
     savedAria: (count: number) => string;
     searchPlaceholder: string;
     clearSearch: string;
@@ -102,21 +101,15 @@ export interface Translations {
     rankingConsensusBody: string;
     rankingStarsTitle: string;
     rankingStarsBody: string;
-    rankingLiveBody: string;
+    rankingReadersTitle: string;
+    rankingReadersBody: string;
     noMatches: string;
     reset: string;
+    annualReadersTooltip: (count: string) => string;
+    langsSuffix: (count: number) => string;
     save: string;
     unsave: string;
-    retry: string;
-    searchError: string;
-    changeKey: string;
-    connectKeyTitle: string;
-    connectKeyDesc: string;
-    connectKeySteps: readonly string[];
-    getDemoKey: string;
-    demoKeyDisclaimer: string;
-    keyPlaceholder: string;
-    connect: string;
+    showMore: (visible: string, total: string) => string;
   };
   map: {
     radius: string;
@@ -135,9 +128,6 @@ export interface Translations {
     popupSaved: string;
     popupSave: string;
     popupPhotos: string;
-    searchThisArea: string;
-    searchingLive: string;
-    apiKeyError: string;
   };
   bilderbuch: {
     map: string;
@@ -154,6 +144,7 @@ export interface Translations {
     nextPhotoAria: string;
     saveStamp: string;
     skipStamp: string;
+    readersLabel: (formatted: string) => string;
     photoCredit: (name: string) => string;
     undo: string;
     undoTitle: string;
@@ -179,17 +170,17 @@ export interface Translations {
 
 export const TRANSLATIONS: Record<Lang, Translations> = {
   de: {
-    docTitle: 'fernweh — Deutschlands beste Orte',
+    docTitle: 'fernweh — Deutschlands 10.000 beste Orte',
     start: {
       openMap: 'Karte öffnen',
-      headline: 'Deutschlands beste Orte.',
+      headline: 'Deutschlands 10.000 beste Orte.',
       steps: [
         { title: 'Ganz Deutschland auf einer Karte', chip: 'Deutschlandkarte' },
         { title: 'Radius setzen oder Gebiet zeichnen', chip: 'Radius & Gebiet' },
         { title: 'Im Bilderbuch entdecken & merken', chip: 'Bilderbuch' },
       ],
       exploreMap: 'Karte entdecken',
-      liveRatingsBadge: 'Live Google-Bewertungen in ganz Deutschland',
+      photographedPlaces: (count) => `${count} fotografierte Orte`,
       demoRegion: 'Bayerische Alpen',
       saved: 'Gemerkt',
       save: 'Merken',
@@ -198,9 +189,8 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       list: 'Liste',
       map: 'Karte',
       backToStart: 'Zur Startseite',
-      bilderbuch: 'Bilderbuch',
       savedAria: (count) => `Gemerkte Orte (${count})`,
-      searchPlaceholder: 'Burgen, Seen, Salzbergwerke, Thermen, Orte…',
+      searchPlaceholder: 'Burgen, Seen, Altstädte, Salzbergwerke, Orte…',
       clearSearch: 'Suche löschen',
       placesCount: (count) => `${count} Orte`,
       consensus: 'Konsens',
@@ -209,31 +199,19 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       rankingTitle: 'Ranking',
       rankingConsensusTitle: 'Konsens:',
       rankingConsensusBody:
-        'Bayesianische Sterne × log(Bewertungen) — hohe Google-Sterne mit breiter Zustimmung führen.',
+        'Bayesianische Sterne × log(Bewertungen) — hohe Sterne mit breiter Zustimmung führen.',
       rankingStarsTitle: 'Sterne:',
-      rankingStarsBody: 'Reine Google-Sterne-Sortierung (ab 4,9★) für ruhigere Geheimtipps.',
-      rankingLiveBody:
-        'Alle Orte werden live über die Google Places API (New) geladen — jeder angezeigte Ort hat eine echte Google ★-Bewertung.',
-      noMatches: 'Keine bewerteten Orte in diesem Bereich gefunden',
+      rankingStarsBody: 'Reine Sterne-Sortierung (ab 4,9★) für ruhigere Geheimtipps.',
+      rankingReadersTitle: '↗ /J.:',
+      rankingReadersBody:
+        'Echte jährliche Wikipedia-Aufrufe als objektive Beliebtheit für alle 10.000 Orte.',
+      noMatches: 'Keine Orte für diesen Filter',
       reset: 'Zurücksetzen',
+      annualReadersTooltip: (count) => `${count} jährliche Wikipedia-Aufrufe`,
+      langsSuffix: (count) => `${count} Spr.`,
       save: 'Merken',
       unsave: 'Entfernen',
-      retry: 'Erneut versuchen',
-      searchError: 'Orte konnten gerade nicht geladen werden.',
-      changeKey: 'API-Key',
-      connectKeyTitle: 'Google Maps API-Schlüssel verbinden',
-      connectKeyDesc:
-        'Für echte Live-Google-★-Bewertungen und Fotos aller Orte in Deutschland benötigt die Karte deinen Google Maps API-Schlüssel (oder einen kostenlosen Maps Demo Key).',
-      connectKeySteps: [
-        'Kostenlosen Maps Demo Key öffnen (keine Kreditkarte nötig)',
-        'Mit Google-Konto anmelden & Bedingungen bestätigen',
-        'Schlüssel kopieren und hier einfügen (nur für diese Sitzung gespeichert)',
-      ],
-      getDemoKey: 'Kostenlosen Maps Demo Key holen',
-      demoKeyDisclaimer:
-        'Der Maps Demo Key hat ein tägliches Limit und ist für Prototyping gedacht. Für den Produktivbetrieb nutze einen eingeschränkten Google Cloud API-Schlüssel mit aktivierter Maps JavaScript API & Places API (New).',
-      keyPlaceholder: 'AIza… Google Maps API-Schlüssel einfügen',
-      connect: 'Verbinden',
+      showMore: (visible, total) => `Mehr anzeigen (${visible} von ${total})`,
     },
     map: {
       radius: 'Radius',
@@ -249,12 +227,9 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       placesCount: (count) => `${count} Orte`,
       bilderbuchCount: (count) => `Bilderbuch (${count})`,
       clearArea: 'Gebiet entfernen',
-      popupSaved: 'Gemerkt',
-      popupSave: 'Merken',
+      popupSaved: '♥ Gemerkt',
+      popupSave: '♡ Merken',
       popupPhotos: 'Fotos',
-      searchThisArea: 'Diesen Bereich suchen',
-      searchingLive: 'Lade Google-Bewertungen…',
-      apiKeyError: 'Google Maps API-Schlüssel ungültig oder Places API (New) nicht aktiviert.',
     },
     bilderbuch: {
       map: 'Karte',
@@ -271,6 +246,7 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       nextPhotoAria: 'Nächstes Foto dieses Ortes',
       saveStamp: 'Gemerkt',
       skipStamp: 'Weiter',
+      readersLabel: (formatted) => `${formatted} Aufrufe`,
       photoCredit: (name) => `Foto: ${name}`,
       undo: 'Rückgängig',
       undoTitle: 'Rückgängig (Z)',
@@ -295,17 +271,17 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     },
   },
   en: {
-    docTitle: "fernweh — Germany's Best Places",
+    docTitle: "fernweh — Germany's 10,000 Best Places",
     start: {
       openMap: 'Open map',
-      headline: "Germany's best places.",
+      headline: "Germany's 10,000 best places.",
       steps: [
         { title: 'All of Germany on one map', chip: 'Full map' },
         { title: 'Set a radius or draw an area', chip: 'Radius & draw' },
         { title: 'Explore in Bilderbuch & save', chip: 'Bilderbuch' },
       ],
       exploreMap: 'Explore map',
-      liveRatingsBadge: 'Live Google ratings across Germany',
+      photographedPlaces: (count) => `${count} photographed places`,
       demoRegion: 'Bavarian Alps',
       saved: 'Saved',
       save: 'Save',
@@ -314,9 +290,8 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       list: 'List',
       map: 'Map',
       backToStart: 'Back to start',
-      bilderbuch: 'Bilderbuch',
       savedAria: (count) => `Saved places (${count})`,
-      searchPlaceholder: 'Search castles, lakes, salt mines, spas, cities…',
+      searchPlaceholder: 'Search castles, lakes, old towns, salt mines, cities…',
       clearSearch: 'Clear search',
       placesCount: (count) => `${count} places`,
       consensus: 'Consensus',
@@ -325,31 +300,18 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       rankingTitle: 'Ranking',
       rankingConsensusTitle: 'Consensus:',
       rankingConsensusBody:
-        'Bayesian star score × log(reviews) — rewards high Google stars backed by broad agreement.',
+        'Bayesian star score × log(reviews) — rewards high stars backed by broad agreement.',
       rankingStarsTitle: 'Stars:',
-      rankingStarsBody: 'Pure Google star order (4.9★ down) for quieter gems.',
-      rankingLiveBody:
-        'All places load live from Google Places API (New) — every displayed place has a verified Google ★ rating.',
-      noMatches: 'No rated places found in this area',
+      rankingStarsBody: 'Pure star order (4.9★ down) for quieter gems.',
+      rankingReadersTitle: '↗ /yr:',
+      rankingReadersBody: 'Real annual German Wikipedia readership across all 10,000 places.',
+      noMatches: 'No places match this filter',
       reset: 'Reset',
+      annualReadersTooltip: (count) => `${count} annual German Wikipedia readers`,
+      langsSuffix: (count) => `${count} langs`,
       save: 'Save',
       unsave: 'Unsave',
-      retry: 'Retry',
-      searchError: 'Could not load places right now.',
-      changeKey: 'API key',
-      connectKeyTitle: 'Connect Google Maps API key',
-      connectKeyDesc:
-        'To load live Google ★ ratings and photos for every place across Germany, connect your Google Maps API key (or a free Maps Demo Key).',
-      connectKeySteps: [
-        'Open the free Maps Demo Key portal (no billing card required)',
-        'Sign in with a Google account & accept the Demo Project Terms',
-        'Copy the key and paste it below (stored only for this browser session)',
-      ],
-      getDemoKey: 'Get free Maps Demo Key',
-      demoKeyDisclaimer:
-        'The Maps Demo Key has a daily reset limit and is for prototyping only. For production, use a restricted Google Cloud API key with Maps JavaScript API & Places API (New) enabled.',
-      keyPlaceholder: 'Paste AIza… Google Maps API key',
-      connect: 'Connect',
+      showMore: (visible, total) => `Show more (${visible} of ${total})`,
     },
     map: {
       radius: 'Radius',
@@ -365,12 +327,9 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       placesCount: (count) => `${count} places`,
       bilderbuchCount: (count) => `Bilderbuch (${count})`,
       clearArea: 'Clear area',
-      popupSaved: 'Saved',
-      popupSave: 'Save',
+      popupSaved: '♥ Saved',
+      popupSave: '♡ Save',
       popupPhotos: 'Photos',
-      searchThisArea: 'Search this area',
-      searchingLive: 'Loading Google ratings…',
-      apiKeyError: 'Invalid Google Maps API key or Places API (New) not enabled.',
     },
     bilderbuch: {
       map: 'Map',
@@ -387,6 +346,7 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       nextPhotoAria: 'Next photo of this place',
       saveStamp: 'Save',
       skipStamp: 'Skip',
+      readersLabel: (formatted) => `${formatted} readers`,
       photoCredit: (name) => `Photo: ${name}`,
       undo: 'Undo',
       undoTitle: 'Undo (Z)',

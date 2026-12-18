@@ -8,11 +8,12 @@ import {
   Images,
   RotateCcw,
   Star,
+  TrendingUp,
   X,
 } from 'lucide-react';
 import type { AreaSelection, CategoryId, RankedSpot } from '../types';
 import { CATEGORIES } from '../data/presets';
-import { formatReviewCount } from '../utils/ranking';
+import { formatAnnualReaders, formatReviewCount } from '../utils/ranking';
 import {
   getCardThumbUrl,
   getInstantBilderbuchPhotos,
@@ -511,7 +512,7 @@ export function BilderbuchDeck({
                 </span>
                 <span className="text-white/45">·</span>
                 <span>{formatCityDisplay(currentSpot.city, lang)}</span>
-                {currentSpot.rating > 0 && (
+                {currentSpot.rating > 0 ? (
                   <>
                     <span className="text-white/45">·</span>
                     <span className="inline-flex items-center gap-1 text-white">
@@ -524,7 +525,15 @@ export function BilderbuchDeck({
                       )}
                     </span>
                   </>
-                )}
+                ) : currentSpot.wikiViews && currentSpot.wikiViews > 0 ? (
+                  <>
+                    <span className="text-white/45">·</span>
+                    <span className="inline-flex items-center gap-1 text-white/90">
+                      <TrendingUp className="h-3 w-3 text-white/75" />
+                      <span>{t.readersLabel(formatAnnualReaders(currentSpot.wikiViews, lang))}</span>
+                    </span>
+                  </>
+                ) : null}
               </div>
 
               <h2 className="mt-1 line-clamp-2 text-[22px] leading-[1.1] font-semibold tracking-[-0.03em] text-white sm:mt-1.5 sm:text-[38px] sm:leading-[1.08]">

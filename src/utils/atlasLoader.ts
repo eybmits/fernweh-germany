@@ -22,6 +22,52 @@ function unpackUrl(
   return packed;
 }
 
+function refineCategory(baseCat: CategoryId, name: string, subtitle: string): CategoryId {
+  const hay = `${name} ${subtitle}`.toLowerCase();
+  if (
+    baseCat === 'gorges' &&
+    /(höhle|hoehle|bergwerk|salz|grube|stollen|grotte|mine|cave|schacht)/i.test(hay)
+  ) {
+    return 'caves_mines';
+  }
+  if (
+    baseCat === 'unique_dining' &&
+    /(weingut|brennerei|destillerie|brauerei|winery|brewery|distillery|whisky|gin|sekt|keller|wein)/i.test(
+      hay
+    )
+  ) {
+    return 'wineries';
+  }
+  if (
+    baseCat === 'roadtrip' &&
+    /(freizeitpark|erlebnispark|europa-park|phantasialand|heide park|hansa-park|legoland|movie park|belantis|tripsdrill|holiday park|rodelbahn|baumwipfel|kletterwald|zipline|theme park|coaster|seilbahn|bergbahn|schwebebahn|achterbahn|abenteuer)/i.test(
+      hay
+    )
+  ) {
+    return 'theme_parks';
+  }
+  if (
+    baseCat === 'exhibitions' &&
+    /(technik|auto|fahrzeug|luftfahrt|eisenbahn|planetarium|miniatur|autostadt|porsche|mercedes|bmw|wissenschaft|science|klimahaus|universum|gasometer|zeche|schiff|marine|u-boot|bergbaumuseum|sternwarte|observatorium|lok|bahn|industrie|kraftwerk|werft)/i.test(
+      hay
+    )
+  ) {
+    return 'tech_science';
+  }
+  if (
+    (baseCat === 'scenic' ||
+      baseCat === 'castles' ||
+      baseCat === 'roadtrip' ||
+      baseCat === 'exhibitions') &&
+    /(altstadt|fachwerk|marktplatz|stadtmauer|stadttor|rathaus|historische stadt|rothenburg|quedlinburg|bamberg|monschau|dinkelsbühl|goslar|görlitz|miltenberg|meersburg|speicherstadt|schnoor|krämerbrücke)/i.test(
+      hay
+    )
+  ) {
+    return 'old_towns';
+  }
+  return baseCat;
+}
+
 export function decodeCompactAtlas(data: CompactAtlasPayload): Spot[] {
   const thumbPrefix = data.p[0] || 'https://thumb.wikimedia.org/wikipedia/commons/thumb/';
   const uploadPrefix = data.p[1] || 'https://upload.wikimedia.org/wikipedia/commons/';
@@ -32,7 +78,7 @@ export function decodeCompactAtlas(data: CompactAtlasPayload): Spot[] {
   return rows.map((r) => {
     const id = String(r[0]);
     const name = String(r[1]);
-    const category = cats[Number(r[2])] || 'scenic';
+    const baseCategory = cats[Number(r[2])] || 'scenic';
     const region = regs[Number(r[3])] || 'harz_central';
     const city = String(r[4] || '') || 'Germany';
     const lat = Number(r[5]);
@@ -54,6 +100,7 @@ export function decodeCompactAtlas(data: CompactAtlasPayload): Spot[] {
 
     const wikiTitle = String((isV2 ? r[12] : r[11]) || '');
     const subtitle = String((isV2 ? r[13] : r[12]) || '');
+    const category = refineCategory(baseCategory, name, subtitle);
     const q = city !== 'Germany' ? `${name} ${city} Germany` : `${name} Germany`;
 
     return {

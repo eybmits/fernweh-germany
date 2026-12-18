@@ -1,43 +1,60 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
-import { ArrowRight, CircleDot, Heart } from 'lucide-react';
-import { STATIC_CATEGORY_FALLBACKS } from '../utils/photos';
-import { TRANSLATIONS, type Lang } from '../i18n';
+import { ArrowRight, CircleDot, Heart, Star } from 'lucide-react';
+import type { Spot } from '../types';
+import { CATEGORIES } from '../data/presets';
+import { formatReviewCount } from '../utils/ranking';
+import { STATIC_CATEGORY_FALLBACKS, toFastThumbUrl } from '../utils/photos';
+import { formatNumber, TRANSLATIONS, type Lang } from '../i18n';
 import { attachGermanyFocusOverlay } from '../utils/germanyFocusLayer';
 
 interface StartPageProps {
   lang: Lang;
   onLangChange: (lang: Lang) => void;
+  totalCount: number;
+  spots: Spot[];
   onEnterMap: (initialTool?: 'none' | 'radius') => void;
+  onEnterBilderbuch: (spotId?: string) => void;
 }
 
-const STEP_DURATIONS_MS = [3600, 3900, 4600] as const;
+const STEP_DURATIONS_MS = [3600, 3900, 4800] as const;
 
 const GERMANY_BOUNDS: [[number, number], [number, number]] = [
   [47.32, 6.0],
   [54.92, 14.95],
 ];
 
-// Bavarian Alps demo target for Step 2 (circle) & Step 3 (Bilderbuch preview)
 const DEMO_RADIUS_CENTER: [number, number] = [47.62, 11.42];
 const DEMO_RADIUS_KM = 95;
 
-// Purely decorative Wikimedia landscape cards illustrating the Bilderbuch swipe flow (no hardcoded Google star ratings)
-const DEMO_VISUAL_CARDS = [
+const DEMO_EXPLORE_IDS = [
   {
+    id: 'koenigssee-obersee',
     name: 'Königssee & Obersee',
     city: 'Berchtesgadener Land',
-    photo: STATIC_CATEGORY_FALLBACKS.lakes,
+    rating: 4.8,
+    reviews: 41200,
+    fallback: STATIC_CATEGORY_FALLBACKS.lakes,
   },
   {
-    name: 'Burg Eltz',
-    city: 'Mosel · Eifel',
-    photo: STATIC_CATEGORY_FALLBACKS.castles,
+    id: 'schloss-neuschwanstein',
+    name: 'Schloss Neuschwanstein',
+    city: 'Schwangau · Allgäu',
+    rating: 4.6,
+    reviews: 108400,
+    fallback: STATIC_CATEGORY_FALLBACKS.castles,
+  },
+  {
+    id: 'eibsee-zugspitze',
+    name: 'Eibsee & Zugspitze',
+    city: 'Grainau · Bayerische Alpen',
+    rating: 4.8,
+    reviews: 27600,
+    fallback: STATIC_CATEGORY_FALLBACKS.lakes,
   },
 ];
 
-// Decorative Germany silhouette dots for the intro walkthrough
-const DEMO_DOTS: Array<{ lat: number; lng: number; color: string }> = [
+const SEED_PINS: Array<{ lat: number; lng: number; color: string }> = [
   { lat: 47.5576, lng: 10.7498, color: '#88292F' },
   { lat: 50.205, lng: 7.3365, color: '#88292F' },
   { lat: 50.9619, lng: 14.0731, color: '#23577A' },
@@ -50,17 +67,16 @@ const DEMO_DOTS: Array<{ lat: number; lng: number; color: string }> = [
   { lat: 51.3156, lng: 9.4158, color: '#2D6A4F' },
   { lat: 49.4106, lng: 8.7153, color: '#6E4C36' },
   { lat: 51.5364, lng: 6.8705, color: '#4E3C7A' },
-  { lat: 48.05, lng: 8.21, color: '#1A5E63' },
-  { lat: 51.78, lng: 10.61, color: '#8A5A1E' },
-  { lat: 49.38, lng: 10.18, color: '#88292F' },
-  { lat: 54.91, lng: 8.33, color: '#19647E' },
-  { lat: 47.72, lng: 12.88, color: '#1A5E63' },
-  { lat: 50.11, lng: 8.68, color: '#4E3C7A' },
-  { lat: 51.05, lng: 13.74, color: '#88292F' },
-  { lat: 48.78, lng: 9.18, color: '#287271' },
 ];
 
-export function StartPage({ lang, onLangChange, onEnterMap }: StartPageProps) {
+export function StartPage({
+  lang,
+  onLangChange,
+  totalCount,
+  spots,
+  onEnterMap,
+  onEnterBilderbuch,
+}: StartPageProps) {
   const t = TRANSLATIONS[lang].start;
   const [step, setStep] = useState<0 | 1 | 2>(0);
   const [stepNonce, setStepNonce] = useState(0);
@@ -69,9 +85,30 @@ export function StartPage({ lang, onLangChange, onEnterMap }: StartPageProps) {
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
+  const dotsLayerRef = useRef<L.LayerGroup | null>(null);
   const demoLayerRef = useRef<L.LayerGroup | null>(null);
+  const canvasRef = useRef<L.Canvas | null>(null);
 
-  // Auto-advance the 3-step visual walkthrough
+  const spotById = useMemo(() => new Map(spots.map((s) => [s.id, s])), [spots]);
+
+  const exploreCards = useMemo(() => {
+    return DEMO_EXPLORE_IDS.map((item) => {
+      const live = spotById.get(item.id);
+      const photos =
+        live?.photoUrls && live.photoUrls.length > 0
+          ? live.photoUrls.slice(0, 4)
+          : [live?.photoUrl || item.fallback];
+      return {
+        ...item,
+        name: live?.name || item.name,
+        city: live?.city || item.city,
+        rating: live?.rating || item.rating,
+        reviews: live?.reviewCount || item.reviews,
+        photos,
+      };
+    });
+  }, [spotById]);
+
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setStep((prev) => ((prev + 1) % 3) as 0 | 1 | 2);
@@ -80,7 +117,6 @@ export function StartPage({ lang, onLangChange, onEnterMap }: StartPageProps) {
     return () => window.clearTimeout(timer);
   }, [step, stepNonce]);
 
-  // Inside Step 3 (Bilderbuch preview), flip between 2 landscape photos & tap Save
   useEffect(() => {
     if (step !== 2) {
       setExplorePhotoIdx(0);
@@ -100,7 +136,6 @@ export function StartPage({ lang, onLangChange, onEnterMap }: StartPageProps) {
     };
   }, [step, stepNonce]);
 
-  // Boot decorative Germany preview map with frosted focus blur outside Germany
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return;
 
@@ -129,22 +164,12 @@ export function StartPage({ lang, onLangChange, onEnterMap }: StartPageProps) {
     const dotsGroup = L.layerGroup().addTo(map);
     const demoGroup = L.layerGroup().addTo(map);
 
-    DEMO_DOTS.forEach((p) => {
-      L.circleMarker([p.lat, p.lng], {
-        renderer,
-        radius: 4.4,
-        color: '#FFFFFF',
-        weight: 1.3,
-        fillColor: p.color,
-        fillOpacity: 0.94,
-        interactive: false,
-      }).addTo(dotsGroup);
-    });
-
     mapRef.current = map;
+    canvasRef.current = renderer;
+    dotsLayerRef.current = dotsGroup;
     demoLayerRef.current = demoGroup;
 
-    const focusOverlay = attachGermanyFocusOverlay(map, { blurPx: 2.8, satellite: false });
+    const focusOverlay = attachGermanyFocusOverlay(map, { blurPx: 2.6, satellite: false });
 
     const ro = new ResizeObserver(() => {
       map.invalidateSize({ animate: false });
@@ -157,11 +182,53 @@ export function StartPage({ lang, onLangChange, onEnterMap }: StartPageProps) {
       focusOverlay.destroy();
       map.remove();
       mapRef.current = null;
+      canvasRef.current = null;
+      dotsLayerRef.current = null;
       demoLayerRef.current = null;
     };
   }, []);
 
-  // Choreograph the map camera + expanding radius circle across Steps 0 -> 1 -> 2
+  useEffect(() => {
+    const group = dotsLayerRef.current;
+    const renderer = canvasRef.current;
+    if (!group || !renderer) return;
+    group.clearLayers();
+
+    if (spots.length === 0) {
+      SEED_PINS.forEach((p) => {
+        L.circleMarker([p.lat, p.lng], {
+          renderer,
+          radius: 4.5,
+          color: '#FFFFFF',
+          weight: 1.2,
+          fillColor: p.color,
+          fillOpacity: 0.92,
+          interactive: false,
+        }).addTo(group);
+      });
+      return;
+    }
+
+    const sample: Spot[] = [];
+    for (let i = 0; i < spots.length; i++) {
+      const s = spots[i];
+      if (s.rating > 0 || i % 15 === 0) sample.push(s);
+    }
+
+    sample.forEach((s) => {
+      const cat = CATEGORIES[s.category];
+      L.circleMarker([s.lat, s.lng], {
+        renderer,
+        radius: s.rating > 0 ? 4.2 : 2.8,
+        color: '#FFFFFF',
+        weight: s.rating > 0 ? 1.1 : 0.7,
+        fillColor: cat.color,
+        fillOpacity: s.rating > 0 ? 0.96 : 0.78,
+        interactive: false,
+      }).addTo(group);
+    });
+  }, [spots]);
+
   useEffect(() => {
     const map = mapRef.current;
     const demoGroup = demoLayerRef.current;
@@ -171,6 +238,23 @@ export function StartPage({ lang, onLangChange, onEnterMap }: StartPageProps) {
 
     if (step === 0) {
       map.flyToBounds(GERMANY_BOUNDS, { padding: [16, 16], duration: 0.95 });
+
+      const nationwideHighlights = [
+        { lat: 53.5438, lng: 9.9889, label: '4.8' },
+        { lat: 52.4042, lng: 13.0385, label: '4.8' },
+        { lat: 50.9619, lng: 14.0731, label: '4.8' },
+        { lat: 50.205, lng: 7.3365, label: '4.7' },
+        { lat: 47.5453, lng: 12.9718, label: '4.8' },
+      ];
+      nationwideHighlights.forEach((h) => {
+        const icon = L.divIcon({
+          className: '',
+          html: `<div style="display:inline-flex;align-items:center;gap:3px;background:rgba(255,255,255,0.96);color:#111318;border:1px solid rgba(17,19,24,0.10);border-radius:8px;padding:2px 6.5px;box-shadow:0 2px 8px rgba(17,19,24,0.12);font-size:10px;font-weight:600;"><span style="color:#F59E0B;">★</span><span>${h.label}</span></div>`,
+          iconSize: [42, 20],
+          iconAnchor: [21, 10],
+        });
+        L.marker([h.lat, h.lng], { icon, interactive: false }).addTo(demoGroup);
+      });
       return;
     }
 
@@ -214,7 +298,8 @@ export function StartPage({ lang, onLangChange, onEnterMap }: StartPageProps) {
     return () => cancelAnimationFrame(raf);
   }, [step]);
 
-  const activeVisual = DEMO_VISUAL_CARDS[explorePhotoIdx] || DEMO_VISUAL_CARDS[0];
+  const activeExplore = exploreCards[explorePhotoIdx] || exploreCards[0];
+  const displayCount = formatNumber(totalCount > 0 ? totalCount : 10000, lang);
 
   const handleSelectStep = (idx: 0 | 1 | 2) => {
     setStep(idx);
@@ -269,7 +354,6 @@ export function StartPage({ lang, onLangChange, onEnterMap }: StartPageProps) {
 
       {/* Main Split Hero */}
       <main className="mx-auto grid w-full max-w-[1280px] flex-1 grid-cols-1 items-center gap-7 px-5 pt-2 pb-8 sm:gap-10 sm:px-10 sm:pt-4 sm:pb-14 lg:grid-cols-12 lg:gap-14 lg:pt-2">
-        {/* Left: Crisp Headline, Ultra-Minimal Single-Line Steps (Zero Subtitles) & Single Primary Action */}
         <div className="lg:col-span-5">
           <h1 className="text-[34px] leading-[1.06] font-semibold tracking-[-0.04em] text-[#111318] sm:text-[52px] sm:leading-[1.04]">
             {t.headline}
@@ -317,7 +401,7 @@ export function StartPage({ lang, onLangChange, onEnterMap }: StartPageProps) {
             })}
           </div>
 
-          {/* Primary Action — Full-width 48px iPhone tap target on mobile */}
+          {/* Primary Action */}
           <div className="mt-6 sm:mt-9">
             <button
               type="button"
@@ -330,7 +414,7 @@ export function StartPage({ lang, onLangChange, onEnterMap }: StartPageProps) {
           </div>
         </div>
 
-        {/* Right: Clean Germany Preview Map Showcase */}
+        {/* Right: Live Germany Map Showcase */}
         <div className="lg:col-span-7">
           <div
             onClick={() => onEnterMap(step === 1 ? 'radius' : 'none')}
@@ -338,7 +422,6 @@ export function StartPage({ lang, onLangChange, onEnterMap }: StartPageProps) {
           >
             <div ref={mapContainerRef} className="h-full w-full" />
 
-            {/* Subtle Top-Left Step Label */}
             <div className="pointer-events-none absolute top-3.5 left-3.5 z-[450]">
               <div className="inline-flex items-center gap-2 rounded-lg bg-white/92 px-3 py-1.5 text-[12px] font-medium text-[#111318] shadow-[0_2px_10px_rgba(17,19,24,0.08)] ring-1 ring-black/[0.05] backdrop-blur-md">
                 <span className="text-[#8A909E] tabular-nums">{step + 1}/3</span>
@@ -353,7 +436,7 @@ export function StartPage({ lang, onLangChange, onEnterMap }: StartPageProps) {
               >
                 <div className="inline-flex items-center gap-2 rounded-xl bg-white/94 px-3.5 py-2 text-[12px] font-medium text-[#111318] shadow-[0_8px_24px_rgba(17,19,24,0.12)] ring-1 ring-black/[0.05] backdrop-blur-md">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#19647E]" />
-                  <span>{t.liveRatingsBadge}</span>
+                  <span className="tabular-nums">{t.photographedPlaces(displayCount)}</span>
                 </div>
               </div>
             )}
@@ -373,27 +456,31 @@ export function StartPage({ lang, onLangChange, onEnterMap }: StartPageProps) {
               </div>
             )}
 
-            {step === 2 && (
+            {step === 2 && activeExplore && (
               <div
                 key="stage-2-bilderbuch"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEnterBilderbuch(activeExplore.id);
+                }}
                 className="animate-gentle-pop absolute inset-0 z-[460] flex items-center justify-center bg-[#0B0D12]/58 p-3.5 backdrop-blur-[3px] sm:p-8"
               >
                 <div className="group relative h-full max-h-[280px] w-full max-w-[540px] overflow-hidden rounded-2xl bg-[#13151B] shadow-[0_24px_60px_rgba(0,0,0,0.55)] ring-1 ring-white/15 sm:max-h-[410px]">
                   <img
-                    key={activeVisual.photo}
-                    src={activeVisual.photo}
-                    alt={activeVisual.name}
+                    key={activeExplore.photos[0]}
+                    src={activeExplore.photos[0]}
+                    alt={activeExplore.name}
                     className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.02]"
                   />
                   <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/45 to-transparent" />
                   <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
 
                   <div className="absolute top-3 right-3.5 left-3.5 flex gap-1.5">
-                    {DEMO_VISUAL_CARDS.map((c, i) => (
+                    {activeExplore.photos.map((u, i) => (
                       <div
-                        key={c.name}
+                        key={u}
                         className={`h-[3px] flex-1 rounded-full ${
-                          i === explorePhotoIdx ? 'bg-white' : 'bg-white/35'
+                          i === 0 ? 'bg-white' : 'bg-white/35'
                         }`}
                       />
                     ))}
@@ -412,11 +499,36 @@ export function StartPage({ lang, onLangChange, onEnterMap }: StartPageProps) {
                     <span>{demoHearted ? t.saved : t.save}</span>
                   </div>
 
-                  <div className="absolute right-0 bottom-0 left-0 p-4 sm:p-5">
-                    <div className="text-[11.5px] font-medium text-white/75">{activeVisual.city}</div>
-                    <div className="mt-0.5 truncate text-xl font-semibold tracking-[-0.025em] text-white sm:text-2xl">
-                      {activeVisual.name}
+                  <div className="absolute right-0 bottom-0 left-0 flex items-end justify-between gap-3 p-4 sm:p-5">
+                    <div className="min-w-0 text-white">
+                      <div className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-white/85 tabular-nums">
+                        <Star className="h-3 w-3 fill-[#F59E0B] text-[#F59E0B]" />
+                        <span>{activeExplore.rating.toFixed(1)}</span>
+                        <span className="text-white/60">
+                          ({formatReviewCount(activeExplore.reviews)})
+                        </span>
+                        <span className="text-white/40">·</span>
+                        <span className="truncate">{activeExplore.city}</span>
+                      </div>
+                      <div className="mt-0.5 truncate text-xl font-semibold tracking-[-0.025em] sm:text-2xl">
+                        {activeExplore.name}
+                      </div>
                     </div>
+
+                    {activeExplore.photos.length > 1 && (
+                      <div className="hidden shrink-0 items-center gap-1 rounded-lg bg-black/45 p-1 backdrop-blur-md ring-1 ring-white/15 sm:flex">
+                        {activeExplore.photos.slice(0, 3).map((u, i) => (
+                          <div
+                            key={u}
+                            className={`h-7 w-9 overflow-hidden rounded-[5px] ${
+                              i === 0 ? 'ring-1.5 ring-white' : 'opacity-65'
+                            }`}
+                          >
+                            <img src={toFastThumbUrl(u)} alt="" className="h-full w-full object-cover" />
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

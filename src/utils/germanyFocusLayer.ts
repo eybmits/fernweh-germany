@@ -10,8 +10,9 @@ export interface GermanyFocusHandle {
 /**
  * Adds a smooth 60fps cartographic focus mask to a Leaflet map:
  * - Everything outside Germany's national border (mainland + North/Baltic Sea islands)
- *   is softly blurred & frosted with CSS backdrop-filter + clip-path: path(evenodd, ...).
- * - Germany itself remains 100% razor-sharp in focus, framed by a subtle hairline border.
+ *   is softly blurred & frosted via a universal alpha-channel SVG mask-image + backdrop-filter.
+ * - Germany itself has alpha = 0 in the mask (ZERO blur, ZERO tint — 100% razor-sharp in Chrome,
+ *   Safari, iOS Safari, and Firefox), framed by a subtle hairline national border.
  * - Sits in dedicated panes (z-index 250/255) above map tiles (200) and strictly below
  *   place dots (400), star markers (600), and popups (700).
  */
@@ -19,7 +20,7 @@ export function attachGermanyFocusOverlay(
   map: L.Map,
   options?: { blurPx?: number; satellite?: boolean }
 ): GermanyFocusHandle {
-  const blurPx = options?.blurPx ?? 3.2;
+  const blurPx = options?.blurPx ?? 2.8;
 
   const maskPane = map.getPane('germanyFocusPane') || map.createPane('germanyFocusPane');
   maskPane.style.zIndex = '250';
@@ -37,6 +38,16 @@ export function attachGermanyFocusOverlay(
   veil.style.transformOrigin = '0 0';
   veil.style.pointerEvents = 'none';
   veil.style.willChange = 'transform';
+  veil.style.maskRepeat = 'no-repeat';
+  veil.style.maskSize = '100% 100%';
+  const webkitStyle = veil.style as CSSStyleDeclaration & {
+    webkitBackdropFilter?: string;
+    webkitMaskImage?: string;
+    webkitMaskRepeat?: string;
+    webkitMaskSize?: string;
+  };
+  webkitStyle.webkitMaskRepeat = 'no-repeat';
+  webkitStyle.webkitMaskSize = '100% 100%';
   maskPane.appendChild(veil);
 
   const borderLayer = L.polygon(
@@ -44,7 +55,7 @@ export function attachGermanyFocusOverlay(
     {
       pane: 'germanyBorderPane',
       fill: false,
-      color: 'rgba(17, 19, 24, 0.22)',
+      color: 'rgba(17, 19, 24, 0.24)',
       weight: 1.25,
       lineJoin: 'round',
       interactive: false,
@@ -56,20 +67,19 @@ export function attachGermanyFocusOverlay(
       ? `blur(${blurPx}px) saturate(0.75) brightness(0.92)`
       : `blur(${blurPx}px) saturate(0.62) brightness(1.03)`;
     veil.style.backdropFilter = filterVal;
-    (veil.style as CSSStyleDeclaration & { webkitBackdropFilter?: string }).webkitBackdropFilter =
-      filterVal;
+    webkitStyle.webkitBackdropFilter = filterVal;
     veil.style.backgroundColor = satellite
-      ? 'rgba(11, 13, 18, 0.26)'
-      : 'rgba(247, 249, 252, 0.36)';
+      ? 'rgba(11, 13, 18, 0.28)'
+      : 'rgba(246, 248, 251, 0.42)';
 
     borderLayer.setStyle({
-      color: satellite ? 'rgba(255, 255, 255, 0.42)' : 'rgba(17, 19, 24, 0.22)',
+      color: satellite ? 'rgba(255, 255, 255, 0.45)' : 'rgba(17, 19, 24, 0.24)',
     });
   };
 
   applyTheme(Boolean(options?.satellite));
 
-  const PAD = 240;
+  const PAD = 200;
   let lastTopLeftLatLng: L.LatLng | null = null;
   let lastZoom = map.getZoom();
   let isZoomAnimating = false;
@@ -79,8 +89,8 @@ export function attachGermanyFocusOverlay(
     if (size.x <= 0 || size.y <= 0) return;
 
     const topLeft = map.containerPointToLayerPoint([-PAD, -PAD]);
-    const w = size.x + PAD * 2;
-    const h = size.y + PAD * 2;
+    const w = Math.round(size.x + PAD * 2);
+    const h = Math.round(size.y + PAD * 2);
 
     lastTopLeftLatLng = map.containerPointToLatLng([-PAD, -PAD]);
     lastZoom = map.getZoom();
@@ -89,8 +99,7 @@ export function attachGermanyFocusOverlay(
     veil.style.height = `${h}px`;
     L.DomUtil.setTransform(veil, topLeft, 1);
 
-    const parts: string[] = [`M 0 0 H ${w} V ${h} H 0 Z`];
-
+    const ringPaths: string[] = [];
     for (let r = 0; r < GERMANY_BORDER_RINGS.length; r++) {
       const ring = GERMANY_BORDER_RINGS[r];
       const len = ring.length;
@@ -102,15 +111,22 @@ export function attachGermanyFocusOverlay(
         const pt = map.latLngToContainerPoint([lat, lng]);
         const x = Math.round(pt.x + PAD);
         const y = Math.round(pt.y + PAD);
-        seg += i === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`;
+        seg += i === 0 ? `M${x} ${y}` : `L${x} ${y}`;
       }
-      seg += ' Z';
-      parts.push(seg);
+      ringPaths.push(`${seg}Z`);
     }
 
-    const clipVal = `path(evenodd, "${parts.join(' ')}")`;
-    veil.style.clipPath = clipVal;
-    (veil.style as CSSStyleDeclaration & { webkitClipPath?: string }).webkitClipPath = clipVal;
+    // Build an SVG whose rendered ALPHA channel is 1 outside Germany and 0 inside Germany.
+    // Works universally with CSS mask-image / -webkit-mask-image + backdrop-filter in all browsers.
+    const svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">` +
+      `<defs><mask id="m"><rect width="${w}" height="${h}" fill="#fff"/>` +
+      `<path d="${ringPaths.join('')}" fill="#000"/></mask></defs>` +
+      `<rect width="${w}" height="${h}" fill="#fff" mask="url(#m)"/></svg>`;
+
+    const maskUrl = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+    veil.style.maskImage = maskUrl;
+    webkitStyle.webkitMaskImage = maskUrl;
   };
 
   let raf = 0;

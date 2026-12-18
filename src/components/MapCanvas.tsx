@@ -585,13 +585,13 @@ export function MapCanvas({
         <div className="pointer-events-none absolute inset-0 z-[440] ring-2 ring-inset ring-[#111318]/30" />
       )}
 
-      {/* Minimal Floating Glass Controls */}
-      <div className="pointer-events-none absolute top-4 right-4 left-4 z-[450] flex items-center justify-between gap-2">
-        <div className="pointer-events-auto flex items-center gap-0.5 rounded-xl bg-white/94 p-1 shadow-[0_2px_12px_rgba(17,19,24,0.09)] ring-1 ring-black/[0.06] backdrop-blur-md">
+      {/* Minimal Floating Glass Controls (iPhone safe spacing & thumb targets) */}
+      <div className="pointer-events-none absolute top-3 right-3 left-3 z-[450] flex items-center justify-between gap-2 sm:top-4 sm:right-4 sm:left-4">
+        <div className="pointer-events-auto flex items-center gap-0.5 rounded-xl bg-white/95 p-1 shadow-[0_2px_12px_rgba(17,19,24,0.10)] ring-1 ring-black/[0.06] backdrop-blur-md">
           <button
             type="button"
             onClick={handleToggleRadius}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+            className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition sm:h-auto sm:px-3 sm:py-1.5 ${
               drawTool === 'radius'
                 ? 'bg-[#111318] text-white'
                 : areaSelection?.type === 'radius'
@@ -610,7 +610,7 @@ export function MapCanvas({
           <button
             type="button"
             onClick={() => onDrawToolChange(drawTool === 'draw' ? 'none' : 'draw')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+            className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition sm:h-auto sm:px-3 sm:py-1.5 ${
               drawTool === 'draw'
                 ? 'bg-[#111318] text-white'
                 : areaSelection?.type === 'polygon'
@@ -645,7 +645,7 @@ export function MapCanvas({
               }}
               aria-label={t.clearArea}
               title={t.clearArea}
-              className="ml-0.5 inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#6B7280] transition hover:bg-[#F3F4F6] hover:text-[#111318]"
+              className="ml-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#6B7280] transition hover:bg-[#F3F4F6] hover:text-[#111318] sm:h-7 sm:w-7"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -655,22 +655,22 @@ export function MapCanvas({
         <button
           type="button"
           onClick={() => setSatellite((s) => !s)}
-          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-xl bg-white/94 px-3.5 py-2 text-xs font-medium text-[#111318] shadow-[0_2px_12px_rgba(17,19,24,0.09)] ring-1 ring-black/[0.06] backdrop-blur-md transition hover:bg-white"
+          className="pointer-events-auto inline-flex h-10 items-center gap-1.5 rounded-xl bg-white/95 px-3 text-xs font-medium text-[#111318] shadow-[0_2px_12px_rgba(17,19,24,0.10)] ring-1 ring-black/[0.06] backdrop-blur-md transition hover:bg-white sm:h-auto sm:px-3.5 sm:py-2"
         >
           <Layers className="h-3.5 w-3.5 text-[#6B7280]" />
           <span>{satellite ? t.mapView : t.satelliteView}</span>
         </button>
       </div>
 
-      {/* Draw Prompt */}
+      {/* Draw Prompt (iPhone home-indicator safe area) */}
       {drawTool === 'draw' && (
-        <div className="pointer-events-none absolute bottom-6 left-1/2 z-[460] -translate-x-1/2">
+        <div className="bottom-safe-map pointer-events-none absolute right-3 left-3 z-[460] flex justify-center sm:bottom-6">
           <div className="pointer-events-auto flex items-center gap-3 rounded-xl bg-[#111318] px-4 py-2.5 text-xs font-medium text-white shadow-xl">
             <span>{t.drawPrompt}</span>
             <button
               type="button"
               onClick={() => onDrawToolChange('none')}
-              className="rounded-lg bg-white/15 px-2.5 py-0.5 text-[11px] hover:bg-white/25"
+              className="shrink-0 rounded-lg bg-white/15 px-2.5 py-1 text-[11px] hover:bg-white/25"
             >
               {t.cancel}
             </button>
@@ -678,16 +678,16 @@ export function MapCanvas({
         </div>
       )}
 
-      {/* Active Area Bar -> Direct Launch into Bilderbuch */}
+      {/* Active Area Bar -> Direct Launch into Bilderbuch (iPhone safe-area + thumb friendly) */}
       {drawTool !== 'draw' && areaSelection && (
-        <div className="pointer-events-none absolute right-14 bottom-6 left-3.5 z-[460] flex justify-center">
-          <div className="pointer-events-auto flex flex-wrap items-center gap-2.5 rounded-xl border border-black/[0.06] bg-white/96 px-3.5 py-2 text-xs shadow-[0_10px_30px_rgba(17,19,24,0.14)] backdrop-blur-md">
+        <div className="bottom-safe-map pointer-events-none absolute right-3 left-3 z-[460] flex justify-center sm:right-14 sm:bottom-6 sm:left-3.5">
+          <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-2 rounded-2xl border border-black/[0.06] bg-white/96 px-3 py-2 text-xs shadow-[0_10px_30px_rgba(17,19,24,0.16)] backdrop-blur-md sm:rounded-xl sm:px-3.5">
             {areaSelection.type === 'radius' ? (
               <>
                 <button
                   type="button"
                   onClick={onUseGpsForRadius}
-                  className="inline-flex items-center gap-1 rounded-lg bg-[#F3F4F6] px-2.5 py-1 text-[11px] font-medium text-[#111318] hover:bg-[#E7E9EE]"
+                  className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#F3F4F6] px-2.5 text-[11.5px] font-medium text-[#111318] hover:bg-[#E7E9EE] sm:h-auto sm:py-1"
                 >
                   <LocateFixed className="h-3 w-3 text-[#111318]" />
                   <span>{t.myGps}</span>
@@ -715,7 +715,7 @@ export function MapCanvas({
               <button
                 type="button"
                 onClick={() => onDrawToolChange('draw')}
-                className="rounded-lg bg-[#F3F4F6] px-2.5 py-1 text-[11px] font-medium text-[#111318] hover:bg-[#E7E9EE]"
+                className="inline-flex h-8 items-center rounded-lg bg-[#F3F4F6] px-2.5 text-[11.5px] font-medium text-[#111318] hover:bg-[#E7E9EE] sm:h-auto sm:py-1"
               >
                 {t.redraw}
               </button>
@@ -729,7 +729,7 @@ export function MapCanvas({
               <button
                 type="button"
                 onClick={onOpenBilderbuch}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#111318] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-[#262933]"
+                className="inline-flex h-8.5 items-center gap-1.5 rounded-lg bg-[#111318] px-3 text-xs font-medium text-white transition hover:bg-[#262933] sm:h-auto sm:py-1.5"
               >
                 <BookOpen className="h-3.5 w-3.5" />
                 <span>{t.bilderbuchCount(formatNumber(spots.length, lang))}</span>
@@ -743,7 +743,7 @@ export function MapCanvas({
                 onDrawToolChange('none');
               }}
               aria-label={t.clearArea}
-              className="rounded-lg p-1 text-[#6B7280] hover:bg-[#F3F4F6] hover:text-[#111318]"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#6B7280] hover:bg-[#F3F4F6] hover:text-[#111318] sm:h-auto sm:w-auto sm:p-1"
             >
               <X className="h-3.5 w-3.5" />
             </button>

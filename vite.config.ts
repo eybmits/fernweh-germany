@@ -10,7 +10,6 @@ export default defineConfig({
       output: {
         manualChunks: {
           leaflet: ['leaflet'],
-          'google-maps': ['@vis.gl/react-google-maps'],
           'react-vendor': ['react', 'react-dom'],
         },
       },
