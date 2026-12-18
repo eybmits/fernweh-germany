@@ -169,7 +169,7 @@ export function StartPage({
     dotsLayerRef.current = dotsGroup;
     demoLayerRef.current = demoGroup;
 
-    const focusOverlay = attachGermanyFocusOverlay(map, { blurPx: 2.6, satellite: false });
+    const focusOverlay = attachGermanyFocusOverlay(map, { blurPx: 1.1, satellite: false });
 
     const ro = new ResizeObserver(() => {
       map.invalidateSize({ animate: false });

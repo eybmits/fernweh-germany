@@ -20,7 +20,7 @@ export function attachGermanyFocusOverlay(
   map: L.Map,
   options?: { blurPx?: number; satellite?: boolean }
 ): GermanyFocusHandle {
-  const blurPx = options?.blurPx ?? 2.8;
+  const blurPx = options?.blurPx ?? 1.2;
 
   const maskPane = map.getPane('germanyFocusPane') || map.createPane('germanyFocusPane');
   maskPane.style.zIndex = '250';
@@ -64,16 +64,16 @@ export function attachGermanyFocusOverlay(
 
   const applyTheme = (satellite: boolean) => {
     const filterVal = satellite
-      ? `blur(${blurPx}px) saturate(0.75) brightness(0.92)`
-      : `blur(${blurPx}px) saturate(0.62) brightness(1.03)`;
+      ? `blur(${blurPx}px) saturate(0.84) brightness(0.95)`
+      : `blur(${blurPx}px) saturate(0.78) brightness(1.01)`;
     veil.style.backdropFilter = filterVal;
     webkitStyle.webkitBackdropFilter = filterVal;
     veil.style.backgroundColor = satellite
-      ? 'rgba(11, 13, 18, 0.28)'
-      : 'rgba(246, 248, 251, 0.42)';
+      ? 'rgba(11, 13, 18, 0.16)'
+      : 'rgba(246, 248, 251, 0.20)';
 
     borderLayer.setStyle({
-      color: satellite ? 'rgba(255, 255, 255, 0.45)' : 'rgba(17, 19, 24, 0.24)',
+      color: satellite ? 'rgba(255, 255, 255, 0.40)' : 'rgba(17, 19, 24, 0.20)',
     });
   };
 

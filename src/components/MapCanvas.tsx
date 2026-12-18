@@ -170,7 +170,7 @@ export function MapCanvas({
     map.on('zoomend', onMove);
     onMove();
 
-    const focusOverlay = attachGermanyFocusOverlay(map, { blurPx: 3.2, satellite: false });
+    const focusOverlay = attachGermanyFocusOverlay(map, { blurPx: 1.2, satellite: false });
     focusOverlayRef.current = focusOverlay;
 
     const ro = new ResizeObserver(() => {
