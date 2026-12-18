@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Heart,
   Info,
@@ -24,6 +24,11 @@ import {
   rankSpots,
 } from './utils/ranking';
 import { loadGermanyAtlas } from './utils/atlasLoader';
+import {
+  fetchLiveAreaRatings,
+  getRatingsProxyUrl,
+  type LiveRatingPatch,
+} from './utils/liveRatingsProxy';
 import {
   CATEGORY_TAB_LABELS,
   formatCityDisplay,
@@ -64,6 +69,13 @@ export default function App() {
   const [drawTool, setDrawTool] = useState<MapDrawTool>('none');
   const [areaSelection, setAreaSelection] = useState<AreaSelection | null>(null);
   const [visibleCount, setVisibleCount] = useState(40);
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [liveRatingsById, setLiveRatingsById] = useState<Record<string, LiveRatingPatch>>({});
+  const proxyInFlightRef = useRef<{
+    key: string;
+    promise: Promise<Record<string, LiveRatingPatch>>;
+  } | null>(null);
+  const lastProxyKeyRef = useRef<string>('');
 
   const [savedIdsList, setSavedIdsList] = useState<string[]>(readSavedIds);
   const [savedOpen, setSavedOpen] = useState(false);
@@ -152,13 +164,89 @@ export default function App() {
     });
   }, [spots, areaSelection, searchQuery]);
 
+  // Debounce text search before checking optional hidden live-ratings proxy
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(searchQuery.trim()), 450);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
+  const filteredCandidatesRef = useRef<Spot[]>(filteredByAreaAndSearch);
+  filteredCandidatesRef.current = filteredByAreaAndSearch;
+  const areaSelectionRef = useRef(areaSelection);
+  areaSelectionRef.current = areaSelection;
+
+  const proxyAreaKey = areaSelection
+    ? areaSelection.type === 'radius'
+      ? `r:${areaSelection.center[0].toFixed(3)},${areaSelection.center[1].toFixed(3)},${areaSelection.radiusKm}`
+      : `p:${areaSelection.points.map(([a, b]) => `${a.toFixed(3)},${b.toFixed(3)}`).join(';')}`
+    : 'none';
+  const proxyRequestKey = `${lang}|${activeCategory}|${proxyAreaKey}|${debouncedSearch}`;
+
+  // Optional live Google ★ enrichment via hidden Cloudflare Worker proxy (never stores ratings to disk;
+  // never auto-retries on 429/403; falls back silently to static atlas if proxy is unset or capped)
+  useEffect(() => {
+    if (!getRatingsProxyUrl()) return;
+    if (!areaSelectionRef.current && debouncedSearch.length < 3) return;
+    if (lastProxyKeyRef.current === proxyRequestKey) return;
+
+    let cancelled = false;
+    let promise: Promise<Record<string, LiveRatingPatch>>;
+    if (proxyInFlightRef.current?.key === proxyRequestKey) {
+      promise = proxyInFlightRef.current.promise;
+    } else {
+      promise = fetchLiveAreaRatings({
+        areaSelection: areaSelectionRef.current,
+        category: activeCategory,
+        searchQuery: debouncedSearch,
+        lang,
+        candidateSpots: filteredCandidatesRef.current,
+      });
+      proxyInFlightRef.current = { key: proxyRequestKey, promise };
+    }
+
+    promise
+      .then((patches) => {
+        if (cancelled) return;
+        lastProxyKeyRef.current = proxyRequestKey;
+        if (Object.keys(patches).length > 0) {
+          setLiveRatingsById((prev) => ({ ...prev, ...patches }));
+        }
+      })
+      .catch(() => {
+        // Latch on 429 / 403 / network error so we never auto-retry; static atlas stays visible
+        if (!cancelled) lastProxyKeyRef.current = proxyRequestKey;
+      })
+      .finally(() => {
+        if (proxyInFlightRef.current?.key === proxyRequestKey) {
+          proxyInFlightRef.current = null;
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [proxyRequestKey, lang, activeCategory, debouncedSearch]);
+
   const rankedSpots: RankedSpot[] = useMemo(() => {
-    const list =
+    const base =
       activeCategory === 'all'
         ? filteredByAreaAndSearch
         : filteredByAreaAndSearch.filter((s) => s.category === activeCategory);
-    return rankSpots(list, sortMode);
-  }, [filteredByAreaAndSearch, activeCategory, sortMode]);
+    const enriched =
+      Object.keys(liveRatingsById).length > 0
+        ? base.map((s) => {
+            const live = liveRatingsById[s.id];
+            if (!live) return s;
+            return {
+              ...s,
+              rating: live.rating,
+              reviewCount: live.reviewCount,
+              googleMapsUrl: live.googleMapsUrl || s.googleMapsUrl,
+            };
+          })
+        : base;
+    return rankSpots(enriched, sortMode);
+  }, [filteredByAreaAndSearch, activeCategory, sortMode, liveRatingsById]);
 
   useEffect(() => {
     setVisibleCount(40);

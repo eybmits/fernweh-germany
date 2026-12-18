@@ -1,0 +1,9 @@
+name = "fernweh-ratings-proxy"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+# Hard daily cap inside the Worker (paired with a <= 30/day cap in Google Cloud Console)
+# so monthly Enterprise Places API usage stays strictly inside Google's 1,000 free calls/month ($0).
+DAILY_QUOTA_LIMIT = "28"
+ALLOWED_ORIGINS = "https://eybmits.github.io,http://localhost:5173,http://localhost:3456"
