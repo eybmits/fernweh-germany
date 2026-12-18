@@ -1,0 +1,21 @@
+{
+  "name": "fernweh — Deutschlands 10.000 beste Orte",
+  "short_name": "fernweh",
+  "description": "Deutschlands 10.000 beste Burgen, Seen, Altstädte, Klammen, Salzbergwerke, Thermen & Roadtrip-Ziele auf einer schnellen Karte.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#111318",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

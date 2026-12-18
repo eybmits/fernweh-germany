@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
-import { ArrowRight, CircleDot, Heart, Star } from 'lucide-react';
+import { ArrowRight, CircleDot, Heart, Star, X } from 'lucide-react';
 import type { Spot } from '../types';
 import { CATEGORIES } from '../data/presets';
 import { formatReviewCount } from '../utils/ranking';
@@ -27,6 +27,7 @@ const GERMANY_OVERVIEW_CENTER: [number, number] = [51.16, 10.45];
 
 const DEMO_RADIUS_CENTER: [number, number] = [47.72, 11.42];
 const DEMO_RADIUS_KM = 95;
+const CAMERA_ZOOM_SCALE = 1.92;
 
 const DEMO_EXPLORE_IDS = [
   {
@@ -64,6 +65,16 @@ const SEED_PINS: Array<{ lat: number; lng: number; color: string }> = [
   { lat: 51.5364, lng: 6.8705, color: '#4E3C7A' },
 ];
 
+interface CameraGeometry {
+  tx: number;
+  ty: number;
+  screenX: number;
+  screenY: number;
+  screenR: number;
+  width: number;
+  height: number;
+}
+
 export function StartPage({
   lang,
   onLangChange,
@@ -77,14 +88,13 @@ export function StartPage({
   const [stepNonce, setStepNonce] = useState(0);
   const [explorePhotoIdx, setExplorePhotoIdx] = useState(0);
   const [demoHearted, setDemoHearted] = useState(false);
+  const [legalOpen, setLegalOpen] = useState(false);
+  const [camera, setCamera] = useState<CameraGeometry | null>(null);
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const dotsLayerRef = useRef<L.LayerGroup | null>(null);
-  const demoLayerRef = useRef<L.LayerGroup | null>(null);
   const canvasRef = useRef<L.Canvas | null>(null);
-  const prevStepRef = useRef<number | null>(null);
-  const overviewZoomRef = useRef<number>(5.75);
 
   const spotById = useMemo(() => new Map(spots.map((s) => [s.id, s])), [spots]);
 
@@ -149,37 +159,62 @@ export function StartPage({
       keyboard: false,
       touchZoom: false,
       preferCanvas: true,
-      fadeAnimation: true,
-      zoomAnimation: true,
     });
 
-    const fitZoom = Math.max(4.75, Math.min(6.25, map.getBoundsZoom(GERMANY_BOUNDS, false, L.point(24, 24))));
-    overviewZoomRef.current = fitZoom;
-    map.setView(GERMANY_OVERVIEW_CENTER, fitZoom, { animate: false });
+    const recomputeCamera = () => {
+      const size = map.getSize();
+      if (size.x <= 0 || size.y <= 0) return;
 
+      const fitZoom = Math.max(
+        4.75,
+        Math.min(6.25, map.getBoundsZoom(GERMANY_BOUNDS, false, L.point(22, 22)))
+      );
+      map.setView(GERMANY_OVERVIEW_CENTER, fitZoom, { animate: false });
+
+      // Compute exact pixel coordinates of the Bavarian Alps demo circle so GPU CSS camera lands dead center
+      const centerPt = map.latLngToContainerPoint(DEMO_RADIUS_CENTER);
+      const northLat = DEMO_RADIUS_CENTER[0] + DEMO_RADIUS_KM / 111.32;
+      const northPt = map.latLngToContainerPoint([northLat, DEMO_RADIUS_CENTER[1]]);
+      const r0 = Math.max(24, Math.abs(centerPt.y - northPt.y));
+
+      const rawTx = size.x / 2 - centerPt.x * CAMERA_ZOOM_SCALE;
+      const rawTy = size.y / 2 - centerPt.y * CAMERA_ZOOM_SCALE;
+      const minTx = size.x - size.x * CAMERA_ZOOM_SCALE;
+      const minTy = size.y - size.y * CAMERA_ZOOM_SCALE;
+      const tx = Math.max(minTx, Math.min(0, rawTx));
+      const ty = Math.max(minTy, Math.min(0, rawTy));
+
+      setCamera({
+        tx,
+        ty,
+        screenX: centerPt.x * CAMERA_ZOOM_SCALE + tx,
+        screenY: centerPt.y * CAMERA_ZOOM_SCALE + ty,
+        screenR: r0 * CAMERA_ZOOM_SCALE,
+        width: size.x,
+        height: size.y,
+      });
+    };
+
+    // HiDPI retina tiles keep city labels razor-sharp even while smoothly zoomed to 1.92x via GPU transform
     L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
       maxZoom: 16,
+      detectRetina: true,
       keepBuffer: 4,
-      updateWhenIdle: true,
     }).addTo(map);
 
     const renderer = L.canvas({ padding: 0.4 });
     const dotsGroup = L.layerGroup().addTo(map);
-    const demoGroup = L.layerGroup().addTo(map);
 
     mapRef.current = map;
     canvasRef.current = renderer;
     dotsLayerRef.current = dotsGroup;
-    demoLayerRef.current = demoGroup;
 
+    recomputeCamera();
     const focusOverlay = attachGermanyFocusOverlay(map, { blurPx: 1.1, satellite: false });
 
     const ro = new ResizeObserver(() => {
       map.invalidateSize({ animate: false });
-      overviewZoomRef.current = Math.max(
-        4.75,
-        Math.min(6.25, map.getBoundsZoom(GERMANY_BOUNDS, false, L.point(24, 24)))
-      );
+      recomputeCamera();
       focusOverlay.update();
     });
     ro.observe(mapContainerRef.current);
@@ -191,7 +226,6 @@ export function StartPage({
       mapRef.current = null;
       canvasRef.current = null;
       dotsLayerRef.current = null;
-      demoLayerRef.current = null;
     };
   }, []);
 
@@ -205,9 +239,9 @@ export function StartPage({
       SEED_PINS.forEach((p) => {
         L.circleMarker([p.lat, p.lng], {
           renderer,
-          radius: 4.5,
+          radius: 4.2,
           color: '#FFFFFF',
-          weight: 1.2,
+          weight: 1.1,
           fillColor: p.color,
           fillOpacity: 0.92,
           interactive: false,
@@ -227,9 +261,9 @@ export function StartPage({
       const highlight = Boolean(s.isCuratedHighlight);
       L.circleMarker([s.lat, s.lng], {
         renderer,
-        radius: highlight ? 4.0 : 2.7,
+        radius: highlight ? 3.8 : 2.5,
         color: '#FFFFFF',
-        weight: highlight ? 1.1 : 0.7,
+        weight: highlight ? 1.0 : 0.65,
         fillColor: cat.color,
         fillOpacity: highlight ? 0.95 : 0.78,
         interactive: false,
@@ -237,116 +271,24 @@ export function StartPage({
     });
   }, [spots]);
 
-  useEffect(() => {
-    const map = mapRef.current;
-    const demoGroup = demoLayerRef.current;
-    if (!map || !demoGroup) return;
-
-    const prevStep = prevStepRef.current;
-    prevStepRef.current = step;
-
-    // 02 → 03: keep the settled radius map completely untouched underneath the Bilderbuch overlay
-    if (step === 2 && prevStep === 1) {
-      return;
-    }
-
-    let raf = 0;
-    let expandTimer = 0;
-    let cancelled = false;
-
-    const clearPending = () => {
-      cancelled = true;
-      if (raf) cancelAnimationFrame(raf);
-      if (expandTimer) window.clearTimeout(expandTimer);
-      map.off('moveend', startCircleExpansion);
-    };
-
-    const drawRadiusOverlay = (animateExpansion: boolean) => {
-      if (cancelled) return;
-      demoGroup.clearLayers();
-
-      const targetMeters = DEMO_RADIUS_KM * 1000;
-      const circle = L.circle(DEMO_RADIUS_CENTER, {
-        radius: animateExpansion ? 12000 : targetMeters,
-        color: '#111318',
-        weight: 1.8,
-        dashArray: '6 5',
-        fillColor: '#111318',
-        fillOpacity: animateExpansion ? 0.03 : 0.1,
-        interactive: false,
-      }).addTo(demoGroup);
-
-      const centerDot = L.divIcon({
-        className: '',
-        html: `<div style="position:relative;width:12px;height:12px;"><div class="animate-pulse-ring" style="position:absolute;top:50%;left:50%;width:34px;height:34px;border-radius:99px;border:1.8px solid #111318;"></div><div style="width:12px;height:12px;border-radius:99px;background:#111318;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.3);"></div></div>`,
-        iconSize: [12, 12],
-        iconAnchor: [6, 6],
-      });
-      L.marker(DEMO_RADIUS_CENTER, { icon: centerDot, interactive: false, zIndexOffset: 500 }).addTo(
-        demoGroup
-      );
-
-      if (!animateExpansion) return;
-
-      const startTime = performance.now();
-      const animMs = 580;
-      const animateCircle = (now: number) => {
-        if (cancelled) return;
-        const elapsed = Math.min(1, (now - startTime) / animMs);
-        const eased = 1 - Math.pow(1 - elapsed, 3);
-        circle.setRadius(12000 + (targetMeters - 12000) * eased);
-        circle.setStyle({ fillOpacity: 0.03 + 0.07 * eased });
-        if (elapsed < 1) {
-          raf = requestAnimationFrame(animateCircle);
-        }
-      };
-      raf = requestAnimationFrame(animateCircle);
-    };
-
-    function startCircleExpansion() {
-      map?.off('moveend', startCircleExpansion);
-      if (expandTimer) {
-        window.clearTimeout(expandTimer);
-        expandTimer = 0;
-      }
-      drawRadiusOverlay(true);
-    }
-
-    if (step === 0) {
-      demoGroup.clearLayers();
-      // Only glide back to full Germany when returning from 02/03 (avoid redundant initial bounce)
-      if (prevStep !== null) {
-        map.setView(GERMANY_OVERVIEW_CENTER, overviewZoomRef.current, {
-          animate: true,
-          duration: 0.7,
-          easeLinearity: 0.25,
-        });
-      }
-      return clearPending;
-    }
-
-    if (step === 1) {
-      // Clear previous overlay before zooming, glide via GPU-composited setView, THEN expand circle cleanly
-      demoGroup.clearLayers();
-      map.once('moveend', startCircleExpansion);
-      map.setView(DEMO_RADIUS_CENTER, 7.75, {
-        animate: true,
-        duration: 0.65,
-        easeLinearity: 0.25,
-      });
-      // Safety fallback in case map was already at the exact target view
-      expandTimer = window.setTimeout(startCircleExpansion, 720);
-      return clearPending;
-    }
-
-    // Direct jump 01 → 03 (clicking step 03 manually)
-    map.setView(DEMO_RADIUS_CENTER, 7.75, { animate: false });
-    drawRadiusOverlay(false);
-    return clearPending;
-  }, [step]);
-
   const activeExplore = exploreCards[explorePhotoIdx] || exploreCards[0];
   const displayCount = formatNumber(totalCount > 0 ? totalCount : 10000, lang);
+  const zoomedIn = step === 1 || step === 2;
+
+  const mapCameraStyle: React.CSSProperties =
+    zoomedIn && camera
+      ? {
+          transformOrigin: '0 0',
+          transform: `translate3d(${camera.tx.toFixed(1)}px, ${camera.ty.toFixed(1)}px, 0) scale(${CAMERA_ZOOM_SCALE})`,
+          transition: 'transform 820ms cubic-bezier(0.22, 1, 0.36, 1)',
+          willChange: 'transform',
+        }
+      : {
+          transformOrigin: '0 0',
+          transform: 'translate3d(0px, 0px, 0) scale(1)',
+          transition: 'transform 820ms cubic-bezier(0.22, 1, 0.36, 1)',
+          willChange: 'transform',
+        };
 
   const handleSelectStep = (idx: 0 | 1 | 2) => {
     setStep(idx);
@@ -400,7 +342,7 @@ export function StartPage({
       </header>
 
       {/* Main Split Hero */}
-      <main className="mx-auto grid w-full max-w-[1280px] flex-1 grid-cols-1 items-center gap-7 px-5 pt-2 pb-8 sm:gap-10 sm:px-10 sm:pt-4 sm:pb-14 lg:grid-cols-12 lg:gap-14 lg:pt-2">
+      <main className="mx-auto grid w-full max-w-[1280px] flex-1 grid-cols-1 items-center gap-7 px-5 pt-2 pb-6 sm:gap-10 sm:px-10 sm:pt-4 sm:pb-10 lg:grid-cols-12 lg:gap-14 lg:pt-2">
         <div className="lg:col-span-5">
           <h1 className="text-[34px] leading-[1.06] font-semibold tracking-[-0.04em] text-[#111318] sm:text-[52px] sm:leading-[1.04]">
             {t.headline}
@@ -461,13 +403,63 @@ export function StartPage({
           </div>
         </div>
 
-        {/* Right: Live Germany Map Showcase */}
+        {/* Right: Silky 60fps GPU-Composited Germany Map Showcase */}
         <div className="lg:col-span-7">
           <div
             onClick={() => onEnterMap(step === 1 ? 'radius' : 'none')}
-            className="start-preview-map map-muted-tiles relative h-[340px] w-full cursor-pointer overflow-hidden rounded-2xl bg-[#EDF1F5] shadow-[0_20px_56px_-24px_rgba(17,19,24,0.16)] ring-1 ring-black/[0.06] sm:h-[520px] lg:h-[540px]"
+            className="map-muted-tiles relative h-[340px] w-full cursor-pointer overflow-hidden rounded-2xl bg-[#EDF1F5] shadow-[0_20px_56px_-24px_rgba(17,19,24,0.16)] ring-1 ring-black/[0.06] sm:h-[520px] lg:h-[540px]"
           >
-            <div ref={mapContainerRef} className="h-full w-full" />
+            {/* Stationary HiDPI Leaflet map smoothly driven by 1 single GPU transform (zero tile flash or mask stutter) */}
+            <div className="h-full w-full" style={mapCameraStyle}>
+              <div ref={mapContainerRef} className="h-full w-full" />
+            </div>
+
+            {/* Razor-sharp vector SVG radius ring & pulsing dot — smoothly blooms right as the camera glides in */}
+            {camera && (
+              <svg
+                className="pointer-events-none absolute inset-0 z-[440] h-full w-full"
+                viewBox={`0 0 ${camera.width} ${camera.height}`}
+                aria-hidden="true"
+              >
+                <g
+                  style={{
+                    transformOrigin: `${camera.screenX}px ${camera.screenY}px`,
+                    transform: zoomedIn ? 'scale(1)' : 'scale(0.18)',
+                    opacity: zoomedIn ? 1 : 0,
+                    transition: zoomedIn
+                      ? 'transform 680ms cubic-bezier(0.16, 1, 0.3, 1) 180ms, opacity 420ms ease 140ms'
+                      : 'transform 340ms ease, opacity 240ms ease',
+                  }}
+                >
+                  <circle
+                    cx={camera.screenX}
+                    cy={camera.screenY}
+                    r={camera.screenR}
+                    fill="rgba(17, 19, 24, 0.08)"
+                    stroke="#111318"
+                    strokeWidth="1.75"
+                    strokeDasharray="6 5"
+                  />
+                  <circle
+                    cx={camera.screenX}
+                    cy={camera.screenY}
+                    r={14}
+                    fill="none"
+                    stroke="#111318"
+                    strokeWidth="1.5"
+                    opacity="0.35"
+                  />
+                  <circle
+                    cx={camera.screenX}
+                    cy={camera.screenY}
+                    r={5.5}
+                    fill="#111318"
+                    stroke="#FFFFFF"
+                    strokeWidth="2.2"
+                  />
+                </g>
+              </svg>
+            )}
 
             <div className="pointer-events-none absolute top-3.5 left-3.5 z-[450]">
               <div className="inline-flex items-center gap-2 rounded-lg bg-white/92 px-3 py-1.5 text-[12px] font-medium text-[#111318] shadow-[0_2px_10px_rgba(17,19,24,0.08)] ring-1 ring-black/[0.05] backdrop-blur-md">
@@ -476,43 +468,49 @@ export function StartPage({
               </div>
             </div>
 
-            {step === 0 && (
-              <div
-                key="stage-0-bar"
-                className="animate-gentle-pop pointer-events-none absolute right-4 bottom-4 left-4 z-[450] flex justify-center"
-              >
-                <div className="inline-flex items-center gap-2 rounded-xl bg-white/94 px-3.5 py-2 text-[12px] font-medium text-[#111318] shadow-[0_8px_24px_rgba(17,19,24,0.12)] ring-1 ring-black/[0.05] backdrop-blur-md">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#19647E]" />
-                  <span className="tabular-nums">{t.photographedPlaces(displayCount)}</span>
-                </div>
+            {/* Smooth cross-fading bottom pill (no abrupt mount/unmount pop) */}
+            <div
+              className={`pointer-events-none absolute right-4 bottom-4 left-4 z-[450] flex justify-center transition-all duration-400 ${
+                step === 0 ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'
+              }`}
+            >
+              <div className="inline-flex items-center gap-2 rounded-xl bg-white/94 px-3.5 py-2 text-[12px] font-medium text-[#111318] shadow-[0_8px_24px_rgba(17,19,24,0.12)] ring-1 ring-black/[0.05] backdrop-blur-md">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#19647E]" />
+                <span className="tabular-nums">{t.photographedPlaces(displayCount)}</span>
               </div>
-            )}
+            </div>
 
-            {step === 1 && (
-              <div
-                key="stage-1-bar"
-                className="animate-gentle-pop pointer-events-none absolute right-4 bottom-4 left-4 z-[450] flex justify-center"
-              >
-                <div className="inline-flex items-center gap-2.5 rounded-xl bg-white/95 px-3.5 py-2 text-[12px] shadow-[0_8px_24px_rgba(17,19,24,0.14)] ring-1 ring-black/[0.05] backdrop-blur-md">
-                  <CircleDot className="h-3.5 w-3.5 text-[#111318]" />
-                  <span className="font-semibold text-[#111318] tabular-nums">
-                    {DEMO_RADIUS_KM} km
-                  </span>
-                  <span className="text-[#6B7280]">{t.demoRegion}</span>
-                </div>
+            <div
+              className={`pointer-events-none absolute right-4 bottom-4 left-4 z-[450] flex justify-center transition-all duration-400 ${
+                step === 1 ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'
+              }`}
+            >
+              <div className="inline-flex items-center gap-2.5 rounded-xl bg-white/95 px-3.5 py-2 text-[12px] shadow-[0_8px_24px_rgba(17,19,24,0.14)] ring-1 ring-black/[0.05] backdrop-blur-md">
+                <CircleDot className="h-3.5 w-3.5 text-[#111318]" />
+                <span className="font-semibold text-[#111318] tabular-nums">
+                  {DEMO_RADIUS_KM} km
+                </span>
+                <span className="text-[#6B7280]">{t.demoRegion}</span>
               </div>
-            )}
+            </div>
 
-            {step === 2 && activeExplore && (
-              <div
-                key="stage-2-bilderbuch"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onEnterBilderbuch(activeExplore.id);
-                }}
-                className="animate-gentle-pop absolute inset-0 z-[460] flex items-center justify-center bg-[#0B0D12]/58 p-3.5 backdrop-blur-[3px] sm:p-8"
-              >
-                <div className="group relative h-full max-h-[280px] w-full max-w-[540px] overflow-hidden rounded-2xl bg-[#13151B] shadow-[0_24px_60px_rgba(0,0,0,0.55)] ring-1 ring-white/15 sm:max-h-[410px]">
+            {/* Smooth Bilderbuch Stage 03 overlay */}
+            <div
+              onClick={(e) => {
+                if (step !== 2) return;
+                e.stopPropagation();
+                onEnterBilderbuch(activeExplore.id);
+              }}
+              className={`absolute inset-0 z-[460] flex items-center justify-center bg-[#0B0D12]/58 p-3.5 backdrop-blur-[3px] transition-opacity duration-450 sm:p-8 ${
+                step === 2 ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+              }`}
+            >
+              {activeExplore && (
+                <div
+                  className={`group relative h-full max-h-[280px] w-full max-w-[540px] overflow-hidden rounded-2xl bg-[#13151B] shadow-[0_24px_60px_rgba(0,0,0,0.55)] ring-1 ring-white/15 transition-transform duration-500 sm:max-h-[410px] ${
+                    step === 2 ? 'scale-100' : 'scale-95'
+                  }`}
+                >
                   <img
                     key={activeExplore.photos[0]}
                     src={activeExplore.photos[0]}
@@ -584,11 +582,65 @@ export function StartPage({
                     )}
                   </div>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
       </main>
+
+      {/* Unobtrusive Minimal Footer: Privacy & Legal Notice */}
+      <footer className="mx-auto flex w-full max-w-[1280px] items-center justify-between px-5 pb-4 text-[11px] text-[#9CA3AF] sm:px-10">
+        <span>fernweh</span>
+        <button
+          type="button"
+          onClick={() => setLegalOpen(true)}
+          className="transition hover:text-[#111318]"
+        >
+          {lang === 'de' ? 'Datenschutz & Hinweise' : 'Privacy & Legal'}
+        </button>
+      </footer>
+
+      {legalOpen && (
+        <div
+          onClick={() => setLegalOpen(false)}
+          className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl bg-white p-6 text-xs leading-relaxed text-[#525866] shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-[#111318]">
+                {lang === 'de' ? 'Datenschutz & Datenquellen' : 'Privacy & Data Sources'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setLegalOpen(false)}
+                className="rounded-lg p-1 text-[#9CA3AF] hover:text-[#111318]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="mt-3 space-y-2.5">
+              <p>
+                {lang === 'de'
+                  ? 'Fernweh setzt keine Tracking-Cookies und erfordert kein Benutzerkonto. Gemerkte Orte und Sprache werden ausschließlich lokal im Browser gespeichert.'
+                  : 'Fernweh uses no tracking cookies and requires no account. Saved stops and language preference stay strictly in your browser.'}
+              </p>
+              <p>
+                {lang === 'de'
+                  ? 'Kartenkacheln stammen von OpenStreetMap (tile.openstreetmap.de) bzw. Esri, Fotos und Beliebtheitswerte aus Wikimedia Commons, Wikidata und Wikipedia.'
+                  : 'Map tiles are loaded from OpenStreetMap (tile.openstreetmap.de) and Esri; photography and popularity data come from Wikimedia Commons, Wikidata, and Wikipedia.'}
+              </p>
+              <p>
+                {lang === 'de'
+                  ? 'Live-Sternebewertungen werden beim Eingrenzen eines Gebiets live über die offizielle Google Places API (New) abgerufen und nicht dauerhaft gespeichert. Freiwillige Community-Bewertungen und Tipps werden anonym in Google Cloud Firestore (EU / europe-west1) gespeichert.'
+                  : 'Live star ratings are queried on demand via the official Google Places API (New) and never cached. Voluntary community ratings and tips are stored anonymously in Google Cloud Firestore (EU / europe-west1).'}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

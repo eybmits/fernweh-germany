@@ -223,11 +223,6 @@
   animation: gentlePopIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Smooth, GPU-composited zoom glide on StartPage 01 → 02 transition */
-.start-preview-map .leaflet-zoom-anim .leaflet-zoom-animated {
-  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1) !important;
-}
-
 .animate-pulse-ring {
   animation: pulseRing 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
