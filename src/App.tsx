@@ -190,9 +190,18 @@ export default function App() {
       <StartPage
         totalCount={spots.length}
         spots={spots}
-        sortMode={sortMode}
-        onSortModeChange={setSortMode}
-        onEnterMap={() => setShowStart(false)}
+        onEnterMap={(initialTool) => {
+          setShowStart(false);
+          if (initialTool === 'radius') {
+            setDrawTool('radius');
+            setAreaSelection({
+              type: 'radius',
+              center: [47.62, 11.42],
+              radiusKm: 95,
+            });
+            setFocusTarget({ lat: 47.62, lng: 11.42, zoom: 8, nonce: Date.now() });
+          }
+        }}
         onEnterBilderbuch={(spotId) => {
           setShowStart(false);
           if (spotId) {
