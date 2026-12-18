@@ -90,6 +90,18 @@ export interface PhotoAttribution {
   uri: string | null;
 }
 
+export interface CommunityTip {
+  text: string;
+  rating: number;
+  at: string;
+}
+
+export interface CommunitySpotSummary {
+  avg: number;
+  count: number;
+  tips: CommunityTip[];
+}
+
 export interface Spot {
   id: string;
   googlePlaceId?: string;
@@ -103,6 +115,11 @@ export interface Spot {
   lng: number;
   rating: number;
   reviewCount: number;
+  ratingSource?: 'google' | 'community';
+  communityRating?: number;
+  communityCount?: number;
+  communityTips?: CommunityTip[];
+  isCuratedHighlight?: boolean;
   wikiSitelinks?: number;
   wikiViews?: number;
   source: 'curated' | 'google_live' | 'osm_live' | 'wikidata';

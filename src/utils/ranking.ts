@@ -49,13 +49,24 @@ export function rankSpots(
     const v = Math.max(0, spot.reviewCount || 0);
     const R = Math.max(0, Math.min(5, spot.rating || 0));
 
-    // Unrated Wikidata / live OSM places rank cleanly by Wikipedia notability (without inventing fake Google stars)
+    // Unrated Wikidata / curated spots rank cleanly by real Wikipedia readership + notoriety (never inventing fake Google stars)
     if (R <= 0) {
       const links = Math.max(0, spot.wikiSitelinks || 0);
+      const views = Math.max(0, spot.wikiViews || 0);
+      const curatedBoost = spot.isCuratedHighlight ? 14 : 0;
       const wikiScore =
-        links > 0 ? Math.min(72, Math.round(28 + Math.log10(links + 1) * 24)) : 24;
-      const wikiGemScore =
-        links > 0 && links <= 8 ? Math.round(52 + Math.min(18, links * 2)) : Math.min(54, wikiScore);
+        views > 0
+          ? Math.min(76, Math.round(22 + Math.log10(views + 1) * 10 + curatedBoost * 0.5))
+          : links > 0
+            ? Math.min(72, Math.round(28 + Math.log10(links + 1) * 24 + curatedBoost * 0.4))
+            : 24 + curatedBoost;
+      // Hidden-gem score for unrated spots favors charming mid-tier places (800..18,000 annual readers) over mega-crowds
+      const isSweetSpot = views >= 800 && views <= 18000;
+      const wikiGemScore = isSweetSpot
+        ? Math.min(70, Math.round(54 + Math.log10(views / 400) * 9))
+        : links > 0 && links <= 6
+          ? Math.round(50 + Math.min(16, links * 2))
+          : Math.min(48, wikiScore);
       return {
         ...spot,
         rank: 0,
@@ -101,10 +112,12 @@ export function rankSpots(
   });
 
   scored.sort((a, b) => {
+    const viewsA = (a.wikiViews || 0) + (a.isCuratedHighlight ? 22000 : 0);
+    const viewsB = (b.wikiViews || 0) + (b.isCuratedHighlight ? 22000 : 0);
     if (sortMode === 'stars') {
       if (b.rating !== a.rating) return b.rating - a.rating;
       if (b.reviewCount !== a.reviewCount) return b.reviewCount - a.reviewCount;
-      if ((b.wikiViews || 0) !== (a.wikiViews || 0)) return (b.wikiViews || 0) - (a.wikiViews || 0);
+      if (viewsB !== viewsA) return viewsB - viewsA;
       return (b.wikiSitelinks || 0) - (a.wikiSitelinks || 0);
     }
     if (sortMode === 'stars_x_reviews') {
@@ -112,18 +125,19 @@ export function rankSpots(
       const scoreB = computeConsensusScore(b.rating, b.reviewCount);
       if (scoreB !== scoreA) return scoreB - scoreA;
       if (b.rating !== a.rating) return b.rating - a.rating;
-      if ((b.wikiViews || 0) !== (a.wikiViews || 0)) return (b.wikiViews || 0) - (a.wikiViews || 0);
+      if (viewsB !== viewsA) return viewsB - viewsA;
       return (b.wikiSitelinks || 0) - (a.wikiSitelinks || 0);
     }
     if (sortMode === 'most_reviewed') {
       if (b.reviewCount !== a.reviewCount) return b.reviewCount - a.reviewCount;
       if (b.rating !== a.rating) return b.rating - a.rating;
-      if ((b.wikiViews || 0) !== (a.wikiViews || 0)) return (b.wikiViews || 0) - (a.wikiViews || 0);
+      if (viewsB !== viewsA) return viewsB - viewsA;
       return (b.wikiSitelinks || 0) - (a.wikiSitelinks || 0);
     }
     if (sortMode === 'hidden_gems') {
       if (b.hiddenGemScore !== a.hiddenGemScore) return b.hiddenGemScore - a.hiddenGemScore;
-      return b.rating - a.rating;
+      if (b.rating !== a.rating) return b.rating - a.rating;
+      return viewsB - viewsA;
     }
     if (sortMode === 'nearest' && homeCity) {
       const da = haversineKm(homeCity.lat, homeCity.lng, a.lat, a.lng);
@@ -192,13 +206,31 @@ export function computeRouteTotals(stops: Spot[]): {
 }
 
 /**
- * Optimizes stop order keeping stop[0] as the starting anchor, using Nearest Neighbor + 2-opt refinement.
+ * Optimizes stop order using Nearest Neighbor + 2-opt refinement.
+ * If startOrigin is provided, begins with whichever stop is closest to startOrigin.
  */
-export function optimizeRoadtripOrder(stops: Spot[]): Spot[] {
-  if (stops.length <= 2) return stops;
+export function optimizeRoadtripOrder(
+  stops: Spot[],
+  startOrigin?: Pick<Spot, 'lat' | 'lng'> | null
+): Spot[] {
+  if (stops.length <= 1) return stops;
+  let orderedInput = stops;
+  if (startOrigin && stops.length >= 2) {
+    let closestIdx = 0;
+    let closestDist = Infinity;
+    for (let i = 0; i < stops.length; i++) {
+      const d = haversineKm(startOrigin.lat, startOrigin.lng, stops[i].lat, stops[i].lng);
+      if (d < closestDist) {
+        closestDist = d;
+        closestIdx = i;
+      }
+    }
+    orderedInput = [stops[closestIdx], ...stops.filter((_, i) => i !== closestIdx)];
+  }
+  if (orderedInput.length <= 2) return orderedInput;
 
-  const remaining = stops.slice(1);
-  const route: Spot[] = [stops[0]];
+  const remaining = orderedInput.slice(1);
+  const route: Spot[] = [orderedInput[0]];
 
   while (remaining.length > 0) {
     const last = route[route.length - 1];
@@ -277,11 +309,26 @@ export function formatAnnualReaders(views: number, lang: 'de' | 'en' = 'de'): st
   return `${views}${unit}`;
 }
 
-export function buildGoogleMapsRouteUrl(stops: Spot[]): string {
+export function buildGoogleMapsRouteUrl(
+  stops: Spot[],
+  startOrigin?: Pick<Spot, 'lat' | 'lng'> | null
+): string {
   if (stops.length === 0) return 'https://www.google.com/maps/@51.1657,10.4515,6z';
+  const formatCoord = (s: Pick<Spot, 'lat' | 'lng'>) => `${s.lat.toFixed(5)},${s.lng.toFixed(5)}`;
+
+  if (startOrigin) {
+    const origin = encodeURIComponent(formatCoord(startOrigin));
+    const destination = encodeURIComponent(formatCoord(stops[stops.length - 1]));
+    const middle = stops.slice(0, -1);
+    let url = `https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=${origin}&destination=${destination}`;
+    if (middle.length > 0) {
+      url += `&waypoints=${encodeURIComponent(middle.map(formatCoord).join('|'))}`;
+    }
+    return url;
+  }
+
   if (stops.length === 1) return stops[0].googleMapsUrl;
 
-  const formatCoord = (s: Spot) => `${s.lat.toFixed(5)},${s.lng.toFixed(5)}`;
   const origin = encodeURIComponent(formatCoord(stops[0]));
   const destination = encodeURIComponent(formatCoord(stops[stops.length - 1]));
   const middle = stops.slice(1, -1);

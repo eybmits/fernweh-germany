@@ -41,12 +41,17 @@ interface BilderbuchDeckProps {
   startIndex?: number;
   areaSelection: AreaSelection | null;
   activeCategory?: CategoryId | 'all';
-  sortMode?: 'stars' | 'stars_x_reviews';
-  onSortModeChange?: (mode: 'stars' | 'stars_x_reviews') => void;
+  sortMode?: 'stars' | 'stars_x_reviews' | 'hidden_gems';
+  onSortModeChange?: (mode: 'stars' | 'stars_x_reviews' | 'hidden_gems') => void;
   savedIds: Set<string>;
   onClose: () => void;
   onToggleSave: (spotId: string, forceSave?: boolean) => void;
   onOpenSaved: () => void;
+  onSubmitCommunityRating?: (
+    spotId: string,
+    rating: number,
+    tip: string
+  ) => Promise<{ ok: boolean; error?: string }>;
 }
 
 export function BilderbuchDeck({
@@ -62,6 +67,7 @@ export function BilderbuchDeck({
   onClose,
   onToggleSave,
   onOpenSaved,
+  onSubmitCommunityRating,
 }: BilderbuchDeckProps) {
   const [currentIndex, setCurrentIndex] = useState(startIndex);
   const [photoIndex, setPhotoIndex] = useState(0);
@@ -69,6 +75,13 @@ export function BilderbuchDeck({
   const [galleryById, setGalleryById] = useState<Record<string, ResolvedGallery>>({});
   const [brokenUrls, setBrokenUrls] = useState<Set<string>>(new Set());
   const [photoReady, setPhotoReady] = useState(false);
+
+  const [rateOpen, setRateOpen] = useState(false);
+  const [draftStars, setDraftStars] = useState(5);
+  const [draftTip, setDraftTip] = useState('');
+  const [rateBusy, setRateBusy] = useState(false);
+  const [rateDone, setRateDone] = useState(false);
+  const [rateErr, setRateErr] = useState('');
 
   const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
@@ -88,6 +101,11 @@ export function BilderbuchDeck({
 
   useEffect(() => {
     setPhotoIndex(0);
+    setRateOpen(false);
+    setRateDone(false);
+    setRateErr('');
+    setDraftTip('');
+    setDraftStars(5);
   }, [currentIndex]);
 
   const currentSpot = spots[currentIndex] || null;
@@ -187,6 +205,11 @@ export function BilderbuchDeck({
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') {
+        if (e.key === 'Escape') setRateOpen(false);
+        return;
+      }
       if (e.key === 'Escape') {
         e.stopPropagation();
         onClose();
@@ -217,7 +240,7 @@ export function BilderbuchDeck({
   if (!isOpen || !currentSpot) return null;
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement)?.closest('button, a')) return;
+    if ((e.target as HTMLElement)?.closest('button, a, input, textarea')) return;
     if (flyOutDir) return;
     dragStartRef.current = { x: e.clientX, y: e.clientY, pointerId: e.pointerId, moved: false };
     setIsDragging(true);
@@ -515,15 +538,19 @@ export function BilderbuchDeck({
                 {currentSpot.rating > 0 ? (
                   <>
                     <span className="text-white/45">·</span>
-                    <span className="inline-flex items-center gap-1 text-white">
-                      <Star className="h-3 w-3 fill-[#F59E0B] text-[#F59E0B]" />
-                      <span>{currentSpot.rating.toFixed(1)}</span>
-                      {currentSpot.reviewCount > 0 && (
-                        <span className="text-white/65">
-                          ({formatReviewCount(currentSpot.reviewCount)})
-                        </span>
-                      )}
-                    </span>
+                      <span className="inline-flex items-center gap-1 text-white">
+                        <Star className="h-3 w-3 fill-[#F59E0B] text-[#F59E0B]" />
+                        <span>{currentSpot.rating.toFixed(1)}</span>
+                        {currentSpot.ratingSource === 'community' ? (
+                          <span className="text-white/70">
+                            · {t.communityCount(currentSpot.reviewCount)}
+                          </span>
+                        ) : currentSpot.reviewCount > 0 ? (
+                          <span className="text-white/65">
+                            ({formatReviewCount(currentSpot.reviewCount)})
+                          </span>
+                        ) : null}
+                      </span>
                   </>
                 ) : currentSpot.wikiViews && currentSpot.wikiViews > 0 ? (
                   <>
@@ -562,6 +589,11 @@ export function BilderbuchDeck({
                   </span>
                 )}
               </div>
+              {currentSpot.communityTips && currentSpot.communityTips.length > 0 && (
+                <p className="mt-1.5 line-clamp-1 max-w-xl text-xs text-amber-200/90">
+                  „{currentSpot.communityTips[0].text}“
+                </p>
+              )}
             </div>
 
             {/* Right Cluster: Clickable Angle Filmstrip + Google Maps */}
@@ -597,18 +629,111 @@ export function BilderbuchDeck({
                 </div>
               )}
 
-              <a
-                href={currentSpot.googleMapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-white/15 px-3.5 text-xs font-medium text-white backdrop-blur-md transition hover:bg-white hover:text-[#111318] sm:h-auto sm:px-4 sm:py-2"
-              >
-                <span>Google Maps</span>
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
+              <div className="flex items-center gap-2">
+                {onSubmitCommunityRating && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setRateOpen((o) => !o);
+                      setRateErr('');
+                    }}
+                    className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-white/15 px-3 text-xs font-medium text-white backdrop-blur-md transition hover:bg-white hover:text-[#111318] sm:h-auto sm:px-3.5 sm:py-2"
+                  >
+                    <Star className="h-3.5 w-3.5 fill-[#F59E0B] text-[#F59E0B]" />
+                    <span>{t.ratePlace}</span>
+                  </button>
+                )}
+                <a
+                  href={currentSpot.googleMapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-white/15 px-3.5 text-xs font-medium text-white backdrop-blur-md transition hover:bg-white hover:text-[#111318] sm:h-auto sm:px-4 sm:py-2"
+                >
+                  <span>Google Maps</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
             </div>
           </div>
+
+          {/* Sleek Community ★ Rating & 1-Line Tip Micro-Popover */}
+          {rateOpen && onSubmitCommunityRating && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
+              className="absolute right-4 bottom-24 z-30 w-[calc(100%-2rem)] max-w-xs rounded-2xl border border-white/15 bg-[#12151C]/95 p-4 text-white shadow-2xl backdrop-blur-xl sm:right-7 sm:bottom-24"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold">{t.rateTitle}</span>
+                <button
+                  type="button"
+                  onClick={() => setRateOpen(false)}
+                  className="rounded-lg p-1 text-white/60 hover:text-white"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              {rateDone ? (
+                <p className="mt-3 text-xs font-medium text-emerald-300">{t.ratedThanks}</p>
+              ) : (
+                <>
+                  <div className="mt-3 flex items-center gap-1.5">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => setDraftStars(n)}
+                        className="rounded-lg p-1 transition hover:scale-110"
+                        aria-label={`${n} stars`}
+                      >
+                        <Star
+                          className={`h-6 w-6 ${
+                            n <= draftStars
+                              ? 'fill-[#F59E0B] text-[#F59E0B]'
+                              : 'text-white/30'
+                          }`}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                  <input
+                    type="text"
+                    maxLength={140}
+                    value={draftTip}
+                    onChange={(e) => setDraftTip(e.target.value)}
+                    placeholder={t.tipPlaceholder}
+                    className="mt-3 h-10 w-full rounded-xl border border-white/15 bg-white/10 px-3 text-[16px] text-white outline-none placeholder:text-white/45 focus:border-white/40 sm:h-9 sm:text-xs"
+                  />
+                  {rateErr && <p className="mt-1.5 text-[11px] text-rose-300">{rateErr}</p>}
+                  <button
+                    type="button"
+                    disabled={rateBusy}
+                    onClick={async () => {
+                      setRateBusy(true);
+                      setRateErr('');
+                      const res = await onSubmitCommunityRating(
+                        currentSpot.id,
+                        draftStars,
+                        draftTip
+                      );
+                      setRateBusy(false);
+                      if (res.ok) {
+                        setRateDone(true);
+                        window.setTimeout(() => setRateOpen(false), 1200);
+                      } else {
+                        setRateErr(res.error || 'Error');
+                      }
+                    }}
+                    className="mt-3 h-9 w-full rounded-xl bg-white text-xs font-semibold text-[#111318] transition hover:bg-white/90 disabled:opacity-50"
+                  >
+                    {rateBusy ? t.savingRating : t.submitRating}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Right Peeking Preview of NEXT Place (Desktop) */}

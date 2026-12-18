@@ -95,12 +95,25 @@ export interface Translations {
     placesCount: (count: string) => string;
     consensus: string;
     stars: string;
+    hiddenGems: string;
+    rainSafe: string;
+    rainSafeTitle: string;
+    driveFromCity: (city: string) => string;
+    liveRatedHeader: (count: string) => string;
+    loadMoreGoogle: string;
+    loadingMoreGoogle: string;
+    showUnratedToggle: (count: string) => string;
+    hideUnratedToggle: string;
+    communityBadge: string;
+    sharedTripLoaded: (count: number) => string;
     rankingInfoAria: string;
     rankingTitle: string;
     rankingConsensusTitle: string;
     rankingConsensusBody: string;
     rankingStarsTitle: string;
     rankingStarsBody: string;
+    rankingGemsTitle: string;
+    rankingGemsBody: string;
     rankingReadersTitle: string;
     rankingReadersBody: string;
     noMatches: string;
@@ -120,6 +133,10 @@ export interface Translations {
     drawPrompt: string;
     cancel: string;
     myGps: string;
+    startCityPlaceholder: string;
+    drive30m: string;
+    drive1h: string;
+    drive2h: string;
     radiusAria: string;
     redraw: string;
     placesCount: (count: string) => string;
@@ -153,6 +170,13 @@ export interface Translations {
     saved: string;
     next: string;
     keyboardHint: string;
+    ratePlace: string;
+    rateTitle: string;
+    tipPlaceholder: string;
+    submitRating: string;
+    savingRating: string;
+    ratedThanks: string;
+    communityCount: (count: number) => string;
   };
   savedDrawer: {
     title: string;
@@ -163,6 +187,9 @@ export interface Translations {
     openInMaps: string;
     remove: string;
     stops: (count: number) => string;
+    fromCity: (city: string) => string;
+    shareTrip: string;
+    linkCopied: string;
     openSingleMaps: string;
     openRouteMaps: string;
   };
@@ -195,13 +222,26 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       placesCount: (count) => `${count} Orte`,
       consensus: 'Konsens',
       stars: 'Sterne',
+      hiddenGems: 'Geheimtipps',
+      rainSafe: 'Regen',
+      rainSafeTitle: 'Nur wetterfeste Indoor-Ziele (Thermen, Bergwerke, Museen, Schlösser)',
+      driveFromCity: (city) => `1 Std. ab ${city}`,
+      liveRatedHeader: (count) => `${count} live Google ★`,
+      loadMoreGoogle: 'Mehr Google ★ laden (+20)',
+      loadingMoreGoogle: 'Lade weitere Google ★…',
+      showUnratedToggle: (count) => `+ ${count} weitere Orte ohne Google ★ anzeigen`,
+      hideUnratedToggle: 'Orte ohne Google ★ ausblenden',
+      communityBadge: 'Community',
+      sharedTripLoaded: (count) => `Geteilter Trip geladen (${count} Stopps)`,
       rankingInfoAria: 'Wie das Ranking funktioniert',
       rankingTitle: 'Ranking',
       rankingConsensusTitle: 'Konsens:',
       rankingConsensusBody:
         'Bayesianische Sterne × log(Bewertungen) — hohe Sterne mit breiter Zustimmung führen.',
       rankingStarsTitle: 'Sterne:',
-      rankingStarsBody: 'Reine Sterne-Sortierung (ab 4,9★) für ruhigere Geheimtipps.',
+      rankingStarsBody: 'Reine Sterne-Sortierung (ab 4,9★) für ruhigere Orte.',
+      rankingGemsTitle: 'Geheimtipps:',
+      rankingGemsBody: 'Hoch bewertete Orte abseits der Massen.',
       rankingReadersTitle: '↗ /J.:',
       rankingReadersBody:
         'Echte jährliche Wikipedia-Aufrufe als objektive Beliebtheit für alle 10.000 Orte.',
@@ -221,7 +261,11 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       satelliteView: 'Satellit',
       drawPrompt: 'Auf der Karte ziehen, um ein Gebiet zu zeichnen',
       cancel: 'Abbrechen',
-      myGps: 'Mein Standort',
+      myGps: 'GPS',
+      startCityPlaceholder: 'Startstadt…',
+      drive30m: '30m',
+      drive1h: '1 Std',
+      drive2h: '2 Std',
       radiusAria: 'Radius in km',
       redraw: 'Neu zeichnen',
       placesCount: (count) => `${count} Orte`,
@@ -255,6 +299,13 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       saved: 'Gemerkt',
       next: 'Nächster',
       keyboardHint: '← → Ort wechseln · Leertaste Foto wechseln',
+      ratePlace: 'Bewerten',
+      rateTitle: 'Community-Bewertung & Tipp',
+      tipPlaceholder: 'Kurzer Roadtrip-Tipp (optional, z. B. Parkplatz, beste Uhrzeit)…',
+      submitRating: 'Speichern',
+      savingRating: 'Speichert…',
+      ratedThanks: 'Danke für deine Bewertung!',
+      communityCount: (count) => `Community (${count})`,
     },
     savedDrawer: {
       title: 'Gemerkt',
@@ -266,6 +317,9 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       openInMaps: 'In Google Maps öffnen',
       remove: 'Entfernen',
       stops: (count) => `${count} Stopps`,
+      fromCity: (city) => `Ab ${city}`,
+      shareTrip: 'Trip teilen',
+      linkCopied: 'Link kopiert',
       openSingleMaps: 'In Google Maps öffnen',
       openRouteMaps: 'Route in Google Maps öffnen',
     },
@@ -296,6 +350,17 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       placesCount: (count) => `${count} places`,
       consensus: 'Consensus',
       stars: 'Stars',
+      hiddenGems: 'Gems',
+      rainSafe: 'Rain-safe',
+      rainSafeTitle: 'Indoor & rain-friendly spots only (spas, mines, museums, castles)',
+      driveFromCity: (city) => `1h drive from ${city}`,
+      liveRatedHeader: (count) => `${count} live Google ★`,
+      loadMoreGoogle: 'Load more Google ★ (+20)',
+      loadingMoreGoogle: 'Loading more Google ★…',
+      showUnratedToggle: (count) => `+ Show ${count} more places without Google ★`,
+      hideUnratedToggle: 'Hide places without Google ★',
+      communityBadge: 'Community',
+      sharedTripLoaded: (count) => `Shared trip loaded (${count} stops)`,
       rankingInfoAria: 'How ranking works',
       rankingTitle: 'Ranking',
       rankingConsensusTitle: 'Consensus:',
@@ -303,6 +368,8 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
         'Bayesian star score × log(reviews) — rewards high stars backed by broad agreement.',
       rankingStarsTitle: 'Stars:',
       rankingStarsBody: 'Pure star order (4.9★ down) for quieter gems.',
+      rankingGemsTitle: 'Gems:',
+      rankingGemsBody: 'High-rated places away from mega-tourist crowds.',
       rankingReadersTitle: '↗ /yr:',
       rankingReadersBody: 'Real annual German Wikipedia readership across all 10,000 places.',
       noMatches: 'No places match this filter',
@@ -321,7 +388,11 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       satelliteView: 'Satellite',
       drawPrompt: 'Drag on the map to draw an area',
       cancel: 'Cancel',
-      myGps: 'My GPS',
+      myGps: 'GPS',
+      startCityPlaceholder: 'Start city…',
+      drive30m: '30m',
+      drive1h: '1h',
+      drive2h: '2h',
       radiusAria: 'Radius in km',
       redraw: 'Redraw',
       placesCount: (count) => `${count} places`,
@@ -355,6 +426,13 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       saved: 'Saved',
       next: 'Next',
       keyboardHint: '← → switch place · Space switch photo',
+      ratePlace: 'Rate',
+      rateTitle: 'Community Rating & Tip',
+      tipPlaceholder: 'Short roadtrip tip (optional, e.g. parking, best time)…',
+      submitRating: 'Save',
+      savingRating: 'Saving…',
+      ratedThanks: 'Thanks for rating!',
+      communityCount: (count) => `Community (${count})`,
     },
     savedDrawer: {
       title: 'Saved',
@@ -366,6 +444,9 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       openInMaps: 'Open in Google Maps',
       remove: 'Remove',
       stops: (count) => `${count} stops`,
+      fromCity: (city) => `From ${city}`,
+      shareTrip: 'Share trip',
+      linkCopied: 'Link copied',
       openSingleMaps: 'Open in Google Maps',
       openRouteMaps: 'Open Route in Google Maps',
     },

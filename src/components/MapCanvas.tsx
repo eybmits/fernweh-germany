@@ -11,11 +11,12 @@ import {
 } from 'lucide-react';
 import type {
   AreaSelection,
+  HomeCity,
   MapDrawTool,
   RankedSpot,
   Spot,
 } from '../types';
-import { CATEGORIES } from '../data/presets';
+import { CATEGORIES, GERMAN_CITIES } from '../data/presets';
 import { formatAnnualReaders } from '../utils/ranking';
 import { getCardThumbUrl, STATIC_CATEGORY_THUMB_FALLBACKS } from '../utils/photos';
 import {
@@ -39,10 +40,12 @@ interface MapCanvasProps {
   focusTarget: { lat: number; lng: number; zoom: number; nonce: number } | null;
   drawTool: MapDrawTool;
   areaSelection: AreaSelection | null;
+  startCity: HomeCity | null;
   onToggleSave: (spotId: string) => void;
   onOpenSpotInBilderbuch: (spotId: string) => void;
   onDrawToolChange: (tool: MapDrawTool) => void;
   onAreaSelectionChange: (area: AreaSelection | null) => void;
+  onSelectStartCity: (city: HomeCity | null) => void;
   onUseGpsForRadius: () => void;
   onOpenBilderbuch: () => void;
 }
@@ -65,10 +68,12 @@ export function MapCanvas({
   focusTarget,
   drawTool,
   areaSelection,
+  startCity,
   onToggleSave,
   onOpenSpotInBilderbuch,
   onDrawToolChange,
   onAreaSelectionChange,
+  onSelectStartCity,
   onUseGpsForRadius,
   onOpenBilderbuch,
 }: MapCanvasProps) {
@@ -687,11 +692,55 @@ export function MapCanvas({
                 <button
                   type="button"
                   onClick={onUseGpsForRadius}
-                  className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#F3F4F6] px-2.5 text-[11.5px] font-medium text-[#111318] hover:bg-[#E7E9EE] sm:h-auto sm:py-1"
+                  className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#F3F4F6] px-2 text-[11.5px] font-medium text-[#111318] hover:bg-[#E7E9EE] sm:h-auto sm:px-2.5 sm:py-1"
                 >
                   <LocateFixed className="h-3 w-3 text-[#111318]" />
                   <span>{t.myGps}</span>
                 </button>
+                <select
+                  aria-label={t.startCityPlaceholder}
+                  value={startCity?.id || ''}
+                  onChange={(e) => {
+                    const picked = GERMAN_CITIES.find((c) => c.id === e.target.value) || null;
+                    onSelectStartCity(picked);
+                  }}
+                  className="h-8 max-w-[106px] cursor-pointer rounded-lg bg-[#F3F4F6] px-2 text-[11.5px] font-medium text-[#111318] outline-none hover:bg-[#E7E9EE] sm:h-auto sm:py-1"
+                >
+                  <option value="">{t.startCityPlaceholder}</option>
+                  {GERMAN_CITIES.map((city) => (
+                    <option key={city.id} value={city.id}>
+                      {city.name}
+                    </option>
+                  ))}
+                </select>
+                <div className="inline-flex items-center gap-0.5 rounded-lg bg-[#F3F4F6] p-0.5">
+                  {[
+                    { km: 35, label: t.drive30m },
+                    { km: 75, label: t.drive1h },
+                    { km: 150, label: t.drive2h },
+                  ].map((preset) => {
+                    const active = Math.abs(areaSelection.radiusKm - preset.km) <= 4;
+                    return (
+                      <button
+                        key={preset.km}
+                        type="button"
+                        onClick={() =>
+                          onAreaSelectionChange({
+                            ...areaSelection,
+                            radiusKm: preset.km,
+                          })
+                        }
+                        className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition ${
+                          active
+                            ? 'bg-[#111318] text-white'
+                            : 'text-[#525866] hover:text-[#111318]'
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
                 <span className="text-xs font-semibold text-[#111318] tabular-nums">
                   {areaSelection.radiusKm} km
                 </span>
@@ -708,7 +757,7 @@ export function MapCanvas({
                       radiusKm: Number(e.target.value),
                     })
                   }
-                  className="w-24 accent-[#111318] sm:w-28"
+                  className="hidden w-20 accent-[#111318] sm:block sm:w-24"
                 />
               </>
             ) : (

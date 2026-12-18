@@ -1,7 +1,10 @@
 import http from 'node:http';
 import worker from './src/index.js';
+import { createFirestoreCommunityStore } from './src/communityStore.js';
 
 const PORT = Number(process.env.PORT || 8080);
+const GCP_PROJECT_ID = process.env.GCP_PROJECT_ID || 'fernweh-germany-live';
+const communityStore = createFirestoreCommunityStore(GCP_PROJECT_ID);
 
 const server = http.createServer(async (req, res) => {
   try {
@@ -29,6 +32,7 @@ const server = http.createServer(async (req, res) => {
       ALLOWED_ORIGINS:
         process.env.ALLOWED_ORIGINS ||
         'https://eybmits.github.io,http://localhost:5173,http://localhost:3456',
+      COMMUNITY_STORE: communityStore,
     });
 
     const outHeaders = {};
@@ -49,5 +53,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Fernweh live ratings proxy listening on :${PORT}`);
+  console.log(`Fernweh live proxy & community API listening on :${PORT}`);
 });

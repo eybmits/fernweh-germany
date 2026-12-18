@@ -1,11 +1,23 @@
-import type { AreaSelection, CategoryId, Spot } from '../types';
+import type { AreaSelection, CategoryId, RegionId, Spot, WeatherMode } from '../types';
 import type { Lang } from '../i18n';
-import { haversineKm } from './ranking';
+import { haversineKm, isSpotInArea } from './ranking';
+import { STATIC_CATEGORY_THUMB_FALLBACKS } from './photos';
 
 export interface LiveRatingPatch {
   rating: number;
   reviewCount: number;
   googleMapsUrl?: string;
+}
+
+export interface LiveTextPageCursor {
+  payload: Record<string, unknown>;
+  pageToken: string;
+}
+
+export interface LiveAreaResult {
+  patches: Record<string, LiveRatingPatch>;
+  extraSpots: Spot[];
+  nextTextPage: LiveTextPageCursor | null;
 }
 
 interface ProxyPlace {
@@ -16,6 +28,8 @@ interface ProxyPlace {
   rating: number;
   reviewCount: number;
   googleMapsUri?: string | null;
+  primaryType?: string | null;
+  shortAddress?: string | null;
 }
 
 // Concise 1–2 word queries perform dramatically better with Places API (New) Text Search
@@ -174,7 +188,6 @@ function classifyNameMatch(a: string, b: string): 'exact' | 'token' | 'none' {
   for (const wa of tokensA) {
     for (const wb of tokensB) {
       if (wa === wb) return 'token';
-      // Handle German compounds & inflections (e.g. "kuchlbauer" vs "kuchlbauers", "ellingen" vs "ellinger")
       if (wa.length >= 5 && wb.length >= 5) {
         if (wa.includes(wb) || wb.includes(wa)) return 'token';
         if (wa.slice(0, 6) === wb.slice(0, 6) && Math.min(wa.length, wb.length) >= 6) return 'token';
@@ -182,6 +195,66 @@ function classifyNameMatch(a: string, b: string): 'exact' | 'token' | 'none' {
     }
   }
   return 'none';
+}
+
+function mapGoogleCategory(lp: ProxyPlace, fallbackCategory: CategoryId | 'all'): CategoryId {
+  const name = lp.name.toLowerCase();
+  const pt = (lp.primaryType || '').toLowerCase();
+
+  if (/(burgruine|ruine)/.test(name)) return 'ruins';
+  if (pt === 'castle' || /(burg\b|schloss|festung|residenz|palais)/.test(name)) return 'castles';
+  if (/(kloster|abtei|stift)/.test(name)) return 'monasteries';
+  if (pt === 'spa' || pt === 'water_park' || /(therme|thermalbad|sauna|spa)/.test(name)) return 'spas';
+  if (pt === 'lake' || /(see\b|weiher|insel|strand)/.test(name)) return 'lakes';
+  if (/(klamm|schlucht|wasserfall)/.test(name)) return 'gorges';
+  if (/(höhle|bergwerk|salz|stollen|grotte)/.test(name)) return 'caves_mines';
+  if (pt === 'winery' || pt === 'vineyard' || /(weingut|brennerei|destillerie|brauerei)/.test(name)) return 'wineries';
+  if (pt === 'amusement_park' || /(freizeitpark|baumwipfel|rodelbahn|kletterwald)/.test(name)) return 'theme_parks';
+  if (pt === 'planetarium' || /(technik|eisenbahn|auto|planetarium|sternwarte)/.test(name)) return 'tech_science';
+  if (pt === 'museum' || pt === 'art_gallery' || /(museum|galerie|oper)/.test(name)) return 'exhibitions';
+  if (pt === 'zoo' || pt === 'aquarium' || pt === 'wildlife_park' || /(zoo|wildpark|tierpark|falknerei)/.test(name)) return 'wildlife';
+  if (pt === 'botanical_garden' || pt === 'garden' || /(garten|park\b)/.test(name)) return 'gardens';
+  if (/(bogenparcours|bogenschießen)/.test(name)) return 'archery';
+  if (/(altstadt|stadtmauer|marktplatz|fachwerk)/.test(name)) return 'old_towns';
+  if (pt === 'observation_deck' || pt === 'mountain_peak' || pt === 'scenic_spot' || pt === 'hiking_area') return 'scenic';
+  if (fallbackCategory !== 'all') return fallbackCategory;
+  return 'scenic';
+}
+
+function inferWeather(category: CategoryId): WeatherMode {
+  if (
+    category === 'caves_mines' ||
+    category === 'spas' ||
+    category === 'exhibitions' ||
+    category === 'tech_science' ||
+    category === 'wineries' ||
+    category === 'unique_dining'
+  ) {
+    return 'indoor';
+  }
+  if (category === 'castles' || category === 'monasteries') return 'both';
+  return 'outdoor';
+}
+
+function inferRegion(lat: number, lng: number): Exclude<RegionId, 'all'> {
+  if (lat >= 53.0) return 'north_coast';
+  if (lat >= 51.9 && lng >= 12.2) return 'berlin_brandenburg';
+  if (lat < 51.9 && lat >= 50.2 && lng >= 11.8) return 'saxon_east';
+  if (lat >= 51.2 && lat < 53.0 && lng >= 9.3 && lng < 12.2) return 'harz_central';
+  if (lat >= 50.3 && lat < 52.3 && lng < 9.3) return lat < 50.6 && lng < 8.5 ? 'rhine_moselle' : 'nrw_eifel';
+  if (lat >= 49.0 && lat < 50.4 && lng < 8.6) return 'rhine_moselle';
+  if (lat < 49.0 && lng < 8.85) return 'black_forest';
+  if (lat >= 48.6 && lat < 50.4 && lng >= 8.6 && lng < 11.8) return 'franconia_swabia';
+  if (lat < 48.6 && lng >= 8.85) return 'bavaria_alps';
+  return 'harz_central';
+}
+
+function extractCityFromAddress(shortAddress?: string | null): string {
+  if (!shortAddress) return 'Deutschland';
+  const parts = shortAddress.split(',').map((p) => p.trim()).filter(Boolean);
+  const last = parts[parts.length - 1] || '';
+  const cleaned = last.replace(/^\d{5}\s+/, '').trim();
+  return cleaned || 'Deutschland';
 }
 
 function areaToBounds(area: AreaSelection): {
@@ -229,7 +302,10 @@ function areaToCircle(area: AreaSelection): { lat: number; lng: number; radiusKm
   };
 }
 
-async function callProxy(proxyUrl: string, payload: Record<string, unknown>): Promise<ProxyPlace[]> {
+async function callProxy(
+  proxyUrl: string,
+  payload: Record<string, unknown>
+): Promise<{ places: ProxyPlace[]; nextPageToken: string | null }> {
   const resp = await fetch(`${proxyUrl}/places`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -238,97 +314,23 @@ async function callProxy(proxyUrl: string, payload: Record<string, unknown>): Pr
   if (!resp.ok) {
     throw new Error(`Proxy HTTP ${resp.status}`);
   }
-  const json = (await resp.json()) as { ok?: boolean; places?: ProxyPlace[] };
-  return Array.isArray(json.places) ? json.places : [];
+  const json = (await resp.json()) as {
+    ok?: boolean;
+    places?: ProxyPlace[];
+    nextPageToken?: string | null;
+  };
+  return {
+    places: Array.isArray(json.places) ? json.places : [],
+    nextPageToken: typeof json.nextPageToken === 'string' && json.nextPageToken ? json.nextPageToken : null,
+  };
 }
 
-/**
- * Fetches live Google ★ ratings for the user's currently selected area/search via our hidden
- * server-side proxy (never caches ratings to localStorage; never auto-retries on 429/403).
- * For drawn areas on "All", combines 1 popularity-ranked Nearby call + 1 targeted Landmarks/Castles
- * Text call (separate 1,000 free calls/month SKUs) to enrich up to 40 places per area selection.
- */
-export async function fetchLiveAreaRatings(params: {
-  areaSelection: AreaSelection | null;
-  category: CategoryId | 'all';
-  searchQuery: string;
-  lang: Lang;
-  candidateSpots: Spot[];
-}): Promise<Record<string, LiveRatingPatch>> {
-  const proxyUrl = getRatingsProxyUrl();
-  if (!proxyUrl) return {};
-
-  const { areaSelection, category, searchQuery, lang, candidateSpots } = params;
-  const trimmed = searchQuery.trim();
-
-  // Only invoke proxy when user intentionally explores a region (radius/polygon) or enters a search
-  if (!areaSelection && trimmed.length < 3) return {};
-
-  const payloads: Array<Record<string, unknown>> = [];
-
-  if (areaSelection && category === 'all' && !trimmed) {
-    const circle = areaToCircle(areaSelection);
-    const bounds = areaToBounds(areaSelection);
-
-    // Bucket 1 (Nearby Search Enterprise — 1,000 free/mo): top 20 most popular landmarks/lakes/spas/castles
-    payloads.push({
-      mode: 'nearby',
-      lat: circle.lat,
-      lng: circle.lng,
-      radiusMeters: Math.round(Math.min(50, circle.radiusKm) * 1000),
-      lang,
-    });
-
-    // Bucket 2 (Text Search Enterprise — separate 1,000 free/mo): top 20 castles, palaces & abbeys in bounds
-    if (candidateSpots.length >= 12) {
-      payloads.push({
-        mode: 'text',
-        textQuery: lang === 'de' ? 'Burg Schloss Kloster' : 'castle palace monastery',
-        lang,
-        strictBounds: true,
-        bounds,
-      });
-    }
-  } else {
-    const baseQuery = CATEGORY_PROXY_QUERIES[lang][category];
-    const textQuery = trimmed
-      ? category === 'all'
-        ? `${trimmed} Deutschland`
-        : `${trimmed} ${baseQuery}`
-      : baseQuery;
-    payloads.push({
-      mode: 'text',
-      textQuery,
-      lang,
-      strictBounds: !trimmed,
-      bounds: areaSelection ? areaToBounds(areaSelection) : undefined,
-    });
-  }
-
-  const settled = await Promise.allSettled(payloads.map((p) => callProxy(proxyUrl, p)));
-  const liveById = new Map<string, ProxyPlace>();
-  let anySucceeded = false;
-  let firstErr: unknown = null;
-
-  for (const res of settled) {
-    if (res.status === 'fulfilled') {
-      anySucceeded = true;
-      for (const p of res.value) {
-        if (p?.id && p.rating > 0) liveById.set(p.id, p);
-      }
-    } else if (!firstErr) {
-      firstErr = res.reason;
-    }
-  }
-
-  if (!anySucceeded && firstErr) {
-    // Throw so caller latches the failed key and halts without auto-retrying (429/403/400 guardrail)
-    throw firstErr;
-  }
-
-  const livePlaces = Array.from(liveById.values());
-  if (livePlaces.length === 0) return {};
-
+function reconcilePlacesWithAtlas(
+  livePlaces: ProxyPlace[],
+  candidateSpots: Spot[],
+  areaSelection: AreaSelection | null,
+  activeCategory: CategoryId | 'all'
+): { patches: Record<string, LiveRatingPatch>; extraSpots: Spot[] } {
   const patches: Record<string, LiveRatingPatch> = {};
   const candidates: Array<{ spot: Spot; lp: ProxyPlace; score: number }> = [];
 
@@ -338,8 +340,6 @@ export async function fetchLiveAreaRatings(params: {
       if (distKm > 3.0) continue;
 
       const matchKind = classifyNameMatch(spot.name, lp.name);
-
-      // Never overwrite an already curated spot unless the name itself genuinely matches
       if (spot.rating > 0 && matchKind === 'none') continue;
 
       if (matchKind === 'exact' && distKm <= 3.0) {
@@ -368,5 +368,192 @@ export async function fetchLiveAreaRatings(params: {
     };
   }
 
-  return patches;
+  // Surface unmatched high-quality live Google Places right inside the user's selected area
+  const extraSpots: Spot[] = [];
+  for (const lp of livePlaces) {
+    if (usedPlaceIds.has(lp.id)) continue;
+    if (lp.rating < 3.8 || lp.reviewCount < 15) continue;
+    if (areaSelection && !isSpotInArea({ lat: lp.lat, lng: lp.lng }, areaSelection)) continue;
+
+    const category = mapGoogleCategory(lp, activeCategory);
+    const city = extractCityFromAddress(lp.shortAddress);
+    const thumb = STATIC_CATEGORY_THUMB_FALLBACKS[category];
+
+    extraSpots.push({
+      id: `g-${lp.id}`,
+      googlePlaceId: lp.id,
+      name: lp.name,
+      subtitle: lp.shortAddress || '',
+      category,
+      region: inferRegion(lp.lat, lp.lng),
+      state: 'Germany',
+      city,
+      lat: lp.lat,
+      lng: lp.lng,
+      rating: lp.rating,
+      reviewCount: lp.reviewCount,
+      ratingSource: 'google',
+      source: 'google_live',
+      weather: inferWeather(category),
+      durationHours: 2,
+      priceTier: 'low',
+      bestSeason: 'Year-round',
+      bestTime: 'Daytime',
+      vibes: [],
+      description: lp.shortAddress || '',
+      dateTip: '',
+      googleMapsUrl:
+        lp.googleMapsUri ||
+        `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lp.name} ${city}`)}`,
+      photoUrl: thumb,
+      thumbUrl: thumb,
+      photoUrls: [thumb],
+      reviews: [],
+    });
+  }
+
+  return { patches, extraSpots };
+}
+
+/**
+ * Fetches live Google ★ ratings for the user's currently selected area/search via our hidden
+ * Cloud Run proxy (never caches Google ratings to localStorage; never auto-retries on 429/403).
+ */
+export async function fetchLiveAreaRatings(params: {
+  areaSelection: AreaSelection | null;
+  category: CategoryId | 'all';
+  searchQuery: string;
+  lang: Lang;
+  candidateSpots: Spot[];
+}): Promise<LiveAreaResult> {
+  const proxyUrl = getRatingsProxyUrl();
+  if (!proxyUrl) return { patches: {}, extraSpots: [], nextTextPage: null };
+
+  const { areaSelection, category, searchQuery, lang, candidateSpots } = params;
+  const trimmed = searchQuery.trim();
+
+  if (!areaSelection && trimmed.length < 3) {
+    return { patches: {}, extraSpots: [], nextTextPage: null };
+  }
+
+  const payloads: Array<{ kind: 'nearby' | 'text'; payload: Record<string, unknown> }> = [];
+
+  if (areaSelection && category === 'all' && !trimmed) {
+    const circle = areaToCircle(areaSelection);
+    const bounds = areaToBounds(areaSelection);
+
+    payloads.push({
+      kind: 'nearby',
+      payload: {
+        mode: 'nearby',
+        lat: circle.lat,
+        lng: circle.lng,
+        radiusMeters: Math.round(Math.min(50, circle.radiusKm) * 1000),
+        lang,
+      },
+    });
+
+    if (candidateSpots.length >= 10) {
+      payloads.push({
+        kind: 'text',
+        payload: {
+          mode: 'text',
+          textQuery: lang === 'de' ? 'Burg Schloss Kloster' : 'castle palace monastery',
+          lang,
+          strictBounds: true,
+          bounds,
+        },
+      });
+    }
+  } else {
+    const baseQuery = CATEGORY_PROXY_QUERIES[lang][category];
+    const textQuery = trimmed
+      ? category === 'all'
+        ? `${trimmed} Deutschland`
+        : `${trimmed} ${baseQuery}`
+      : baseQuery;
+    payloads.push({
+      kind: 'text',
+      payload: {
+        mode: 'text',
+        textQuery,
+        lang,
+        strictBounds: !trimmed,
+        bounds: areaSelection ? areaToBounds(areaSelection) : undefined,
+      },
+    });
+  }
+
+  const settled = await Promise.allSettled(payloads.map((p) => callProxy(proxyUrl, p.payload)));
+  const liveById = new Map<string, ProxyPlace>();
+  let anySucceeded = false;
+  let firstErr: unknown = null;
+  let nextTextPage: LiveTextPageCursor | null = null;
+
+  settled.forEach((res, idx) => {
+    if (res.status === 'fulfilled') {
+      anySucceeded = true;
+      for (const p of res.value.places) {
+        if (p?.id && p.rating > 0) liveById.set(p.id, p);
+      }
+      if (payloads[idx].kind === 'text' && res.value.nextPageToken) {
+        nextTextPage = {
+          payload: payloads[idx].payload,
+          pageToken: res.value.nextPageToken,
+        };
+      }
+    } else if (!firstErr) {
+      firstErr = res.reason;
+    }
+  });
+
+  if (!anySucceeded && firstErr) {
+    throw firstErr;
+  }
+
+  const livePlaces = Array.from(liveById.values());
+  if (livePlaces.length === 0) return { patches: {}, extraSpots: [], nextTextPage };
+
+  const { patches, extraSpots } = reconcilePlacesWithAtlas(
+    livePlaces,
+    candidateSpots,
+    areaSelection,
+    category
+  );
+
+  return { patches, extraSpots, nextTextPage };
+}
+
+/**
+ * Fetches the next page (+20 places, up to 60 total) via Text Search nextPageToken on explicit user click.
+ */
+export async function fetchMoreLiveAreaRatings(params: {
+  cursor: LiveTextPageCursor;
+  areaSelection: AreaSelection | null;
+  category: CategoryId | 'all';
+  candidateSpots: Spot[];
+}): Promise<LiveAreaResult> {
+  const proxyUrl = getRatingsProxyUrl();
+  if (!proxyUrl) return { patches: {}, extraSpots: [], nextTextPage: null };
+
+  const { cursor, areaSelection, category, candidateSpots } = params;
+  const res = await callProxy(proxyUrl, {
+    ...cursor.payload,
+    pageToken: cursor.pageToken,
+  });
+
+  const { patches, extraSpots } = reconcilePlacesWithAtlas(
+    res.places,
+    candidateSpots,
+    areaSelection,
+    category
+  );
+
+  return {
+    patches,
+    extraSpots,
+    nextTextPage: res.nextPageToken
+      ? { payload: cursor.payload, pageToken: res.nextPageToken }
+      : null,
+  };
 }

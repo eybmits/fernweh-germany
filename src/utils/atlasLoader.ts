@@ -1,4 +1,4 @@
-import type { CategoryId, RegionId, Spot } from '../types';
+import type { CategoryId, RegionId, Spot, WeatherMode } from '../types';
 import { toFastThumbUrl } from './photos';
 
 interface CompactAtlasPayload {
@@ -68,6 +68,22 @@ function refineCategory(baseCat: CategoryId, name: string, subtitle: string): Ca
   return baseCat;
 }
 
+const INDOOR_CATEGORIES = new Set<CategoryId>([
+  'caves_mines',
+  'spas',
+  'exhibitions',
+  'tech_science',
+  'wineries',
+  'unique_dining',
+]);
+const BOTH_WEATHER_CATEGORIES = new Set<CategoryId>(['castles', 'monasteries']);
+
+function inferWeatherMode(category: CategoryId): WeatherMode {
+  if (INDOOR_CATEGORIES.has(category)) return 'indoor';
+  if (BOTH_WEATHER_CATEGORIES.has(category)) return 'both';
+  return 'outdoor';
+}
+
 export function decodeCompactAtlas(data: CompactAtlasPayload): Spot[] {
   const thumbPrefix = data.p[0] || 'https://thumb.wikimedia.org/wikipedia/commons/thumb/';
   const uploadPrefix = data.p[1] || 'https://upload.wikimedia.org/wikipedia/commons/';
@@ -83,8 +99,7 @@ export function decodeCompactAtlas(data: CompactAtlasPayload): Spot[] {
     const city = String(r[4] || '') || 'Germany';
     const lat = Number(r[5]);
     const lng = Number(r[6]);
-    const rating = Number(r[7]) || 0;
-    const reviewCount = Number(r[8]) || 0;
+    const rawCuratedFlag = Number(r[7]) > 0;
     const wikiSitelinks = Number(r[9]) || 0;
     const wikiViews = isV2 ? Number(r[10]) || 0 : 0;
 
@@ -113,12 +128,14 @@ export function decodeCompactAtlas(data: CompactAtlasPayload): Spot[] {
       city,
       lat,
       lng,
-      rating,
-      reviewCount,
+      // Zero out prototype benchmark numbers so every ★ shown on Fernweh is 100% real (live Google Places or Fernweh Community)
+      rating: 0,
+      reviewCount: 0,
+      isCuratedHighlight: rawCuratedFlag,
       wikiSitelinks,
       wikiViews,
-      source: rating > 0 ? 'curated' : 'wikidata',
-      weather: 'both',
+      source: rawCuratedFlag ? 'curated' : 'wikidata',
+      weather: inferWeatherMode(category),
       durationHours: 2,
       priceTier: 'low',
       bestSeason: 'Year-round',

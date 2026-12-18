@@ -32,24 +32,18 @@ const DEMO_EXPLORE_IDS = [
     id: 'koenigssee-obersee',
     name: 'Königssee & Obersee',
     city: 'Berchtesgadener Land',
-    rating: 4.8,
-    reviews: 41200,
     fallback: STATIC_CATEGORY_FALLBACKS.lakes,
   },
   {
     id: 'schloss-neuschwanstein',
     name: 'Schloss Neuschwanstein',
     city: 'Schwangau · Allgäu',
-    rating: 4.6,
-    reviews: 108400,
     fallback: STATIC_CATEGORY_FALLBACKS.castles,
   },
   {
     id: 'eibsee-zugspitze',
     name: 'Eibsee & Zugspitze',
     city: 'Grainau · Bayerische Alpen',
-    rating: 4.8,
-    reviews: 27600,
     fallback: STATIC_CATEGORY_FALLBACKS.lakes,
   },
 ];
@@ -102,8 +96,8 @@ export function StartPage({
         ...item,
         name: live?.name || item.name,
         city: live?.city || item.city,
-        rating: live?.rating || item.rating,
-        reviews: live?.reviewCount || item.reviews,
+        rating: live?.rating || 0,
+        reviews: live?.reviewCount || 0,
         photos,
       };
     });
@@ -502,12 +496,18 @@ export function StartPage({
                   <div className="absolute right-0 bottom-0 left-0 flex items-end justify-between gap-3 p-4 sm:p-5">
                     <div className="min-w-0 text-white">
                       <div className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-white/85 tabular-nums">
-                        <Star className="h-3 w-3 fill-[#F59E0B] text-[#F59E0B]" />
-                        <span>{activeExplore.rating.toFixed(1)}</span>
-                        <span className="text-white/60">
-                          ({formatReviewCount(activeExplore.reviews)})
-                        </span>
-                        <span className="text-white/40">·</span>
+                        {activeExplore.rating > 0 && (
+                          <>
+                            <Star className="h-3 w-3 fill-[#F59E0B] text-[#F59E0B]" />
+                            <span>{activeExplore.rating.toFixed(1)}</span>
+                            {activeExplore.reviews > 0 && (
+                              <span className="text-white/60">
+                                ({formatReviewCount(activeExplore.reviews)})
+                              </span>
+                            )}
+                            <span className="text-white/40">·</span>
+                          </>
+                        )}
                         <span className="truncate">{activeExplore.city}</span>
                       </div>
                       <div className="mt-0.5 truncate text-xl font-semibold tracking-[-0.025em] sm:text-2xl">
