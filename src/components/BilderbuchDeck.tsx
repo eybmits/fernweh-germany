@@ -290,7 +290,7 @@ export function BilderbuchDeck({
     : null;
 
   return (
-    <div className="fixed inset-0 z-[1300] flex flex-col overflow-hidden bg-[#090A0D] text-white select-none">
+    <div className="h-dvh-screen fixed inset-0 z-[1300] flex flex-col overflow-hidden bg-[#090A0D] text-white select-none">
       {/* Soft Ambient Color Halo from Current Photograph */}
       {activePhotoUrl && (
         <div
@@ -299,20 +299,21 @@ export function BilderbuchDeck({
         />
       )}
 
-      {/* Minimal Glass Top Bar */}
-      <header className="relative z-20 flex h-14 shrink-0 items-center justify-between px-4 sm:px-6">
+      {/* Minimal Glass Top Bar (iPhone Dynamic Island safe-area aware) */}
+      <header className="pt-safe relative z-20 flex shrink-0 items-center justify-between gap-2 px-3 py-2.5 sm:h-14 sm:px-6 sm:py-0">
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-md transition hover:bg-white/20"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-white/12 px-3 text-xs font-medium text-white backdrop-blur-md transition hover:bg-white/20 sm:h-auto sm:px-3.5 sm:py-1.5"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>{t.map}</span>
         </button>
 
-        <div className="flex items-center gap-3">
-          <div className="text-xs font-medium text-white/75 tabular-nums">
-            {scopeLabel} · {formatNumber(currentIndex + 1, lang)} / {formatNumber(spots.length, lang)}
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <div className="truncate text-xs font-medium text-white/75 tabular-nums">
+            <span className="hidden sm:inline">{scopeLabel} · </span>
+            {formatNumber(currentIndex + 1, lang)} / {formatNumber(spots.length, lang)}
           </div>
           {onSortModeChange && (
             <div className="hidden items-center rounded-xl bg-white/10 p-0.5 backdrop-blur-md sm:inline-flex">
@@ -348,15 +349,16 @@ export function BilderbuchDeck({
             onClose();
             onOpenSaved();
           }}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-1.5 text-xs font-medium text-[#111318] transition hover:bg-white/90"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-white px-3 text-xs font-medium text-[#111318] transition hover:bg-white/90 sm:h-auto sm:px-3.5 sm:py-1.5"
         >
           <Heart className="h-3.5 w-3.5 fill-[#111318]" />
-          <span className="tabular-nums">{t.savedCount(savedIds.size)}</span>
+          <span className="tabular-nums sm:hidden">{savedIds.size}</span>
+          <span className="hidden tabular-nums sm:inline">{t.savedCount(savedIds.size)}</span>
         </button>
       </header>
 
       {/* Main Gallery Stage: Previous Peek | Active Hero Card | Next Place Peek */}
-      <div className="relative z-10 flex min-h-0 flex-1 items-center justify-center gap-4 px-3 py-1 sm:px-5 lg:gap-5 lg:px-6">
+      <div className="relative z-10 flex min-h-0 flex-1 items-center justify-center gap-4 px-2.5 py-1 sm:px-5 lg:gap-5 lg:px-6">
         {/* Left Peeking Preview of PREVIOUS Place (Desktop) */}
         {prevSpot && prevThumb && (
           <button
@@ -497,9 +499,9 @@ export function BilderbuchDeck({
           )}
 
           {/* Bottom Overlay: Clean Location Title + Interactive Multi-Photo Filmstrip + Google Maps */}
-          <div className="absolute right-0 bottom-0 left-0 z-20 flex flex-col gap-3.5 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-7">
+          <div className="absolute right-0 bottom-0 left-0 z-20 flex flex-col gap-3 p-4 sm:flex-row sm:items-end sm:justify-between sm:gap-3.5 sm:p-7">
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-white/85 tabular-nums">
+              <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] font-medium text-white/85 tabular-nums sm:gap-2 sm:text-xs">
                 <span className="inline-flex items-center gap-1.5">
                   <span
                     className="h-2 w-2 rounded-full"
@@ -525,7 +527,7 @@ export function BilderbuchDeck({
                 )}
               </div>
 
-              <h2 className="mt-1.5 text-2xl leading-[1.08] font-semibold tracking-[-0.03em] text-white sm:text-[38px]">
+              <h2 className="mt-1 line-clamp-2 text-[22px] leading-[1.1] font-semibold tracking-[-0.03em] text-white sm:mt-1.5 sm:text-[38px] sm:leading-[1.08]">
                 {currentSpot.name}
               </h2>
 
@@ -553,10 +555,10 @@ export function BilderbuchDeck({
               </div>
             </div>
 
-            {/* Right Cluster: Clickable Angle Filmstrip + Google Maps Pill */}
-            <div className="flex shrink-0 flex-wrap items-center gap-2.5 sm:flex-col sm:items-end">
+            {/* Right Cluster: Clickable Angle Filmstrip + Google Maps */}
+            <div className="flex max-w-full shrink-0 items-center justify-between gap-2 sm:flex-col sm:items-end sm:gap-2.5">
               {currentPhotos.length > 1 && (
-                <div className="flex items-center gap-1.5 rounded-2xl bg-black/45 p-1.5 backdrop-blur-md ring-1 ring-white/15">
+                <div className="no-scrollbar touch-scroll flex max-w-[65%] items-center gap-1.5 overflow-x-auto rounded-xl bg-black/45 p-1 backdrop-blur-md ring-1 ring-white/15 sm:max-w-none sm:rounded-2xl sm:p-1.5">
                   {currentPhotos.map((u, idx) => {
                     const active = idx === safePhotoIdx;
                     return (
@@ -568,7 +570,7 @@ export function BilderbuchDeck({
                           setPhotoIndex(idx);
                         }}
                         aria-label={`View photo ${idx + 1}`}
-                        className={`relative h-9 w-12 overflow-hidden rounded-lg transition sm:h-10 sm:w-14 ${
+                        className={`relative h-8 w-11 shrink-0 overflow-hidden rounded-lg transition sm:h-10 sm:w-14 ${
                           active
                             ? 'ring-2 ring-white brightness-105'
                             : 'opacity-65 hover:opacity-100'
@@ -591,7 +593,7 @@ export function BilderbuchDeck({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white/15 px-4 py-2 text-xs font-medium text-white backdrop-blur-md transition hover:bg-white hover:text-[#111318]"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-white/15 px-3.5 text-xs font-medium text-white backdrop-blur-md transition hover:bg-white hover:text-[#111318] sm:h-auto sm:px-4 sm:py-2"
               >
                 <span>Google Maps</span>
                 <ExternalLink className="h-3.5 w-3.5" />
@@ -631,15 +633,15 @@ export function BilderbuchDeck({
         )}
       </div>
 
-      {/* Clean Bottom Action Bar: Undo · Skip · Save · Next Place */}
-      <footer className="relative z-20 flex shrink-0 items-center justify-center gap-2.5 px-4 py-3.5">
+      {/* Clean Bottom Action Bar (iPhone home-indicator safe area + 44px touch targets) */}
+      <footer className="pb-safe relative z-20 flex shrink-0 items-center justify-center gap-2 px-3 pt-2.5 sm:gap-2.5 sm:px-4 sm:py-3.5">
         <button
           type="button"
           onClick={handleUndo}
           disabled={history.length === 0}
           aria-label={t.undo}
           title={t.undoTitle}
-          className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-white/80 transition hover:bg-white/20 disabled:opacity-25"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white/80 transition hover:bg-white/20 disabled:opacity-25 sm:h-10 sm:w-10"
         >
           <RotateCcw className="h-4 w-4" />
         </button>
@@ -647,7 +649,7 @@ export function BilderbuchDeck({
         <button
           type="button"
           onClick={() => commitSwipe('skip')}
-          className="inline-flex h-10.5 items-center gap-2 rounded-xl bg-white/12 px-5 text-xs font-semibold text-white transition hover:bg-white/22 active:scale-95"
+          className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-white/12 px-4 text-xs font-semibold text-white transition hover:bg-white/22 active:scale-95 sm:h-10.5 sm:flex-none sm:gap-2 sm:px-5"
         >
           <X className="h-4 w-4" />
           <span>{t.skip}</span>
@@ -656,7 +658,7 @@ export function BilderbuchDeck({
         <button
           type="button"
           onClick={() => commitSwipe('save')}
-          className={`inline-flex h-10.5 items-center gap-2 rounded-xl px-6 text-xs font-semibold transition active:scale-95 ${
+          className={`inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl px-5 text-xs font-semibold transition active:scale-95 sm:h-10.5 sm:flex-none sm:gap-2 sm:px-6 ${
             isSaved
               ? 'bg-white/20 text-white ring-1 ring-white/50'
               : 'bg-white text-[#111318] hover:bg-white/90'
@@ -670,9 +672,9 @@ export function BilderbuchDeck({
           <button
             type="button"
             onClick={() => stepPlace(1)}
-            className="inline-flex h-10.5 items-center gap-1.5 rounded-xl bg-white/12 px-4 text-xs font-medium text-white/90 transition hover:bg-white/22 active:scale-95 lg:hidden"
+            aria-label={t.next}
+            className="inline-flex h-11 shrink-0 items-center gap-1 rounded-xl bg-white/12 px-3.5 text-xs font-medium text-white/90 transition hover:bg-white/22 active:scale-95 sm:h-10.5 sm:px-4 lg:hidden"
           >
-            <span>{t.next}</span>
             <ChevronRight className="h-4 w-4" />
           </button>
         )}

@@ -222,14 +222,14 @@ export function StartPage({ lang, onLangChange, onEnterMap }: StartPageProps) {
   };
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-white text-[#111318]">
+    <div className="min-h-dvh-screen pt-safe pb-safe flex w-full flex-col bg-white text-[#111318]">
       {/* Minimal Header — Wordmark, Clean DE/EN Toggle & Quiet Link */}
-      <header className="mx-auto flex h-16 w-full max-w-[1280px] items-center justify-between px-6 sm:px-10">
+      <header className="mx-auto flex h-14 w-full max-w-[1280px] items-center justify-between px-5 sm:h-16 sm:px-10">
         <span className="text-[19px] font-semibold tracking-[-0.035em] text-[#111318]">
           fernweh
         </span>
 
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-4 sm:gap-6">
           <div
             role="group"
             aria-label="Language"
@@ -238,7 +238,7 @@ export function StartPage({ lang, onLangChange, onEnterMap }: StartPageProps) {
             <button
               type="button"
               onClick={() => onLangChange('de')}
-              className={`transition ${
+              className={`py-1.5 transition ${
                 lang === 'de' ? 'font-semibold text-[#111318]' : 'text-[#9CA3AF] hover:text-[#111318]'
               }`}
             >
@@ -248,7 +248,7 @@ export function StartPage({ lang, onLangChange, onEnterMap }: StartPageProps) {
             <button
               type="button"
               onClick={() => onLangChange('en')}
-              className={`transition ${
+              className={`py-1.5 transition ${
                 lang === 'en' ? 'font-semibold text-[#111318]' : 'text-[#9CA3AF] hover:text-[#111318]'
               }`}
             >
@@ -259,7 +259,7 @@ export function StartPage({ lang, onLangChange, onEnterMap }: StartPageProps) {
           <button
             type="button"
             onClick={() => onEnterMap('none')}
-            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#525866] transition hover:text-[#111318]"
+            className="inline-flex items-center gap-1.5 py-1.5 text-[13px] font-medium text-[#525866] transition hover:text-[#111318]"
           >
             <span>{t.openMap}</span>
             <ArrowRight className="h-3.5 w-3.5" />
@@ -268,15 +268,15 @@ export function StartPage({ lang, onLangChange, onEnterMap }: StartPageProps) {
       </header>
 
       {/* Main Split Hero */}
-      <main className="mx-auto grid w-full max-w-[1280px] flex-1 grid-cols-1 items-center gap-10 px-6 pt-4 pb-14 sm:px-10 lg:grid-cols-12 lg:gap-14 lg:pt-2">
+      <main className="mx-auto grid w-full max-w-[1280px] flex-1 grid-cols-1 items-center gap-7 px-5 pt-2 pb-8 sm:gap-10 sm:px-10 sm:pt-4 sm:pb-14 lg:grid-cols-12 lg:gap-14 lg:pt-2">
         {/* Left: Crisp Headline, Ultra-Minimal Single-Line Steps (Zero Subtitles) & Single Primary Action */}
         <div className="lg:col-span-5">
-          <h1 className="text-[40px] leading-[1.04] font-semibold tracking-[-0.04em] text-[#111318] sm:text-[52px]">
+          <h1 className="text-[34px] leading-[1.06] font-semibold tracking-[-0.04em] text-[#111318] sm:text-[52px] sm:leading-[1.04]">
             {t.headline}
           </h1>
 
           {/* Architectural Single-Line Step Index — No Cards, No Badges, No Subtitles */}
-          <div className="mt-10 divide-y divide-[#EFEFEF] border-y border-[#EFEFEF]">
+          <div className="mt-6 divide-y divide-[#EFEFEF] border-y border-[#EFEFEF] sm:mt-10">
             {t.steps.map((item, idx) => {
               const active = step === idx;
               const num = `0${idx + 1}`;
@@ -285,7 +285,7 @@ export function StartPage({ lang, onLangChange, onEnterMap }: StartPageProps) {
                   key={num}
                   type="button"
                   onClick={() => handleSelectStep(idx as 0 | 1 | 2)}
-                  className="group relative flex w-full items-center gap-4 py-4 text-left transition"
+                  className="group relative flex w-full items-center gap-3.5 py-3.5 text-left transition sm:gap-4 sm:py-4"
                 >
                   <span
                     className={`text-[12px] font-medium tabular-nums transition ${
@@ -296,7 +296,7 @@ export function StartPage({ lang, onLangChange, onEnterMap }: StartPageProps) {
                   </span>
 
                   <span
-                    className={`text-[15px] tracking-[-0.015em] transition ${
+                    className={`text-[14.5px] tracking-[-0.015em] transition sm:text-[15px] ${
                       active
                         ? 'font-medium text-[#111318]'
                         : 'font-normal text-[#8A909E] group-hover:text-[#374151]'
@@ -317,12 +317,12 @@ export function StartPage({ lang, onLangChange, onEnterMap }: StartPageProps) {
             })}
           </div>
 
-          {/* Primary Action */}
-          <div className="mt-9">
+          {/* Primary Action — Full-width 48px iPhone tap target on mobile */}
+          <div className="mt-6 sm:mt-9">
             <button
               type="button"
               onClick={() => onEnterMap('none')}
-              className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#111318] px-5.5 text-[13.5px] font-medium text-white transition hover:bg-[#262933] active:scale-[0.99]"
+              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#111318] px-5.5 text-[14px] font-medium text-white transition hover:bg-[#262933] active:scale-[0.99] sm:h-11 sm:w-auto sm:text-[13.5px]"
             >
               <span>{t.exploreMap}</span>
               <ArrowRight className="h-4 w-4" />
@@ -334,7 +334,7 @@ export function StartPage({ lang, onLangChange, onEnterMap }: StartPageProps) {
         <div className="lg:col-span-7">
           <div
             onClick={() => onEnterMap(step === 1 ? 'radius' : 'none')}
-            className="map-muted-tiles relative h-[430px] w-full cursor-pointer overflow-hidden rounded-2xl bg-[#EDF1F5] shadow-[0_20px_56px_-24px_rgba(17,19,24,0.16)] ring-1 ring-black/[0.06] sm:h-[540px]"
+            className="map-muted-tiles relative h-[340px] w-full cursor-pointer overflow-hidden rounded-2xl bg-[#EDF1F5] shadow-[0_20px_56px_-24px_rgba(17,19,24,0.16)] ring-1 ring-black/[0.06] sm:h-[520px] lg:h-[540px]"
           >
             <div ref={mapContainerRef} className="h-full w-full" />
 
@@ -376,9 +376,9 @@ export function StartPage({ lang, onLangChange, onEnterMap }: StartPageProps) {
             {step === 2 && (
               <div
                 key="stage-2-bilderbuch"
-                className="animate-gentle-pop absolute inset-0 z-[460] flex items-center justify-center bg-[#0B0D12]/58 p-5 backdrop-blur-[3px] sm:p-8"
+                className="animate-gentle-pop absolute inset-0 z-[460] flex items-center justify-center bg-[#0B0D12]/58 p-3.5 backdrop-blur-[3px] sm:p-8"
               >
-                <div className="group relative h-full max-h-[410px] w-full max-w-[540px] overflow-hidden rounded-2xl bg-[#13151B] shadow-[0_24px_60px_rgba(0,0,0,0.55)] ring-1 ring-white/15">
+                <div className="group relative h-full max-h-[280px] w-full max-w-[540px] overflow-hidden rounded-2xl bg-[#13151B] shadow-[0_24px_60px_rgba(0,0,0,0.55)] ring-1 ring-white/15 sm:max-h-[410px]">
                   <img
                     key={activeVisual.photo}
                     src={activeVisual.photo}

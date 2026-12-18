@@ -348,14 +348,14 @@ function LiveWorkspace({
   }, []);
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-white text-[#111318] md:flex-row">
-      {/* Mobile Compact Header */}
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#EFEFEF] bg-white px-4 py-2.5 md:hidden">
-        <div className="flex items-center gap-3">
+    <div className="h-dvh-screen flex w-screen flex-col overflow-hidden bg-white text-[#111318] md:flex-row">
+      {/* Mobile Compact Header (iPhone Dynamic Island & 44px touch targets) */}
+      <div className="pt-safe flex shrink-0 items-center justify-between gap-2 border-b border-[#EFEFEF] bg-white px-4 py-2 md:hidden">
+        <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={onBackToStart}
-            className="text-[17px] font-semibold tracking-[-0.03em] text-[#111318]"
+            className="py-1 text-[17px] font-semibold tracking-[-0.03em] text-[#111318]"
           >
             fernweh
           </button>
@@ -363,40 +363,52 @@ function LiveWorkspace({
             type="button"
             onClick={() => onLangChange(lang === 'de' ? 'en' : 'de')}
             aria-label="Switch language"
-            className="text-[11px] font-medium text-[#717784] uppercase hover:text-[#111318]"
+            className="rounded-md bg-[#F3F4F6] px-2 py-1 text-[11px] font-semibold text-[#525866] uppercase"
           >
             {lang === 'de' ? 'DE' : 'EN'}
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="flex rounded-lg bg-[#F3F4F6] p-0.5">
+        <div className="flex items-center gap-1.5">
+          <div className="flex rounded-xl bg-[#F3F4F6] p-0.5">
             <button
               type="button"
               onClick={() => setMobilePane('grid')}
-              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium ${
+              className={`inline-flex h-8 items-center gap-1 rounded-[9px] px-2.5 text-[12px] font-medium transition ${
                 mobilePane === 'grid' ? 'bg-white text-[#111318] shadow-xs' : 'text-[#6B7280]'
               }`}
             >
-              <List className="h-3 w-3" />
+              <List className="h-3.5 w-3.5" />
               {t.workspace.list}
             </button>
             <button
               type="button"
               onClick={() => setMobilePane('map')}
-              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium ${
+              className={`inline-flex h-8 items-center gap-1 rounded-[9px] px-2.5 text-[12px] font-medium transition ${
                 mobilePane === 'map' ? 'bg-white text-[#111318] shadow-xs' : 'text-[#6B7280]'
               }`}
             >
-              <MapIcon className="h-3 w-3" />
+              <MapIcon className="h-3.5 w-3.5" />
               {t.workspace.map}
             </button>
           </div>
 
+          {canChangeKey && (
+            <button
+              type="button"
+              onClick={onResetKey}
+              aria-label={t.workspace.changeKey}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#F3F4F6] text-[#6B7280]"
+            >
+              <KeyRound className="h-3.5 w-3.5" />
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setSavedOpen((o) => !o)}
-            className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#F3F4F6] px-2.5 text-xs font-medium text-[#111318]"
+            aria-label={t.workspace.savedAria(savedIds.size)}
+            className="inline-flex h-9 items-center gap-1 rounded-xl bg-[#F3F4F6] px-2.5 text-xs font-medium text-[#111318]"
           >
             <Heart className={`h-3.5 w-3.5 ${savedIds.size > 0 ? 'fill-[#111318]' : ''}`} />
             <span className="tabular-nums">{savedIds.size}</span>
@@ -407,8 +419,8 @@ function LiveWorkspace({
       {/* Left Self-Contained Sidebar */}
       <aside
         className={`${
-          mobilePane === 'grid' ? 'flex' : 'hidden md:flex'
-        } z-[500] h-full w-full shrink-0 flex-col border-r border-[#EFEFEF] bg-white md:w-[436px] lg:w-[476px]`}
+          mobilePane === 'grid' ? 'flex min-h-0 flex-1 md:flex-none' : 'hidden md:flex'
+        } z-[500] w-full shrink-0 flex-col border-r border-[#EFEFEF] bg-white md:h-full md:w-[436px] lg:w-[476px]`}
       >
         {/* Top Row inside Sidebar */}
         <div className="hidden items-center justify-between px-5 pt-4 pb-3 md:flex">
@@ -483,22 +495,23 @@ function LiveWorkspace({
           </div>
         </div>
 
-        {/* Clean Soft Search Input */}
+        {/* Clean Soft Search Input (16px on mobile prevents iOS Safari auto-zoom) */}
         <form
           onSubmit={(e) => {
             e.preventDefault();
             setDebouncedQuery(searchInput.trim());
           }}
-          className="px-5 pt-3 pb-2.5 md:pt-0"
+          className="px-4 pt-3 pb-2 md:px-5 md:pt-0 md:pb-2.5"
         >
           <div className="relative">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9CA3AF]" />
             <input
-              type="text"
+              type="search"
+              enterKeyHint="search"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder={t.workspace.searchPlaceholder}
-              className="h-10 w-full rounded-xl bg-[#F3F4F6] pr-9 pl-10 text-[13px] text-[#111318] outline-none transition placeholder:text-[#9CA3AF] focus:bg-[#F8F9FB] focus:shadow-[0_0_0_2px_rgba(17,19,24,0.08)]"
+              className="h-11 w-full rounded-xl bg-[#F3F4F6] pr-9 pl-10 text-[16px] text-[#111318] outline-none transition placeholder:text-[#9CA3AF] focus:bg-[#F8F9FB] focus:shadow-[0_0_0_2px_rgba(17,19,24,0.08)] md:h-10 md:text-[13px]"
             />
             {searchInput && (
               <button
@@ -508,20 +521,20 @@ function LiveWorkspace({
                   setDebouncedQuery('');
                 }}
                 aria-label={t.workspace.clearSearch}
-                className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-0.5 text-[#9CA3AF] hover:text-[#111318]"
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-1 text-[#9CA3AF] hover:text-[#111318]"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-4 w-4 md:h-3.5 md:w-3.5" />
               </button>
             )}
           </div>
         </form>
 
         {/* Minimalist Underline Category Tabs */}
-        <div className="scroll-fade-x no-scrollbar flex shrink-0 items-center gap-5 overflow-x-auto border-b border-[#EFEFEF] px-5">
+        <div className="scroll-fade-x no-scrollbar touch-scroll flex shrink-0 items-center gap-5 overflow-x-auto border-b border-[#EFEFEF] px-4 md:px-5">
           <button
             type="button"
             onClick={() => setActiveCategory('all')}
-            className={`relative shrink-0 py-2.5 text-[12.5px] font-medium transition ${
+            className={`relative shrink-0 py-3 text-[13px] font-medium transition md:py-2.5 md:text-[12.5px] ${
               activeCategory === 'all' ? 'text-[#111318]' : 'text-[#717784] hover:text-[#111318]'
             }`}
           >
@@ -538,7 +551,7 @@ function LiveWorkspace({
                 key={cat.id}
                 type="button"
                 onClick={() => setActiveCategory(active ? 'all' : cat.id)}
-                className={`relative shrink-0 py-2.5 text-[12.5px] font-medium transition ${
+                className={`relative shrink-0 py-3 text-[13px] font-medium transition md:py-2.5 md:text-[12.5px] ${
                   active ? 'text-[#111318]' : 'text-[#717784] hover:text-[#111318]'
                 }`}
               >
@@ -552,8 +565,8 @@ function LiveWorkspace({
           <span className="w-4 shrink-0" aria-hidden="true" />
         </div>
 
-        {/* Scrollable Photo Feed — 100% Live Google ★ Rated (No 'Bewertet' Toggle!) */}
-        <div className="flex-1 overflow-y-auto px-5 pt-3.5 pb-6">
+        {/* Scrollable Photo Feed — 100% Live Google ★ Rated */}
+        <div className="touch-scroll pb-safe-lg flex-1 overflow-y-auto px-4 pt-3.5 md:px-5 md:pb-6">
           <div className="relative mb-4 flex items-center justify-between gap-2 text-xs">
             <span className="text-[#717784] tabular-nums">
               {t.workspace.placesCount(formatNumber(rankedSpots.length, lang))}
@@ -595,7 +608,7 @@ function LiveWorkspace({
             </div>
 
             {rankingInfoOpen && (
-              <div className="absolute top-7 right-0 z-30 w-72 rounded-2xl border border-[#ECEEF2] bg-white p-4 text-xs leading-relaxed text-[#5B6270] shadow-[0_16px_40px_rgba(17,19,24,0.12)]">
+              <div className="absolute top-7 right-0 z-30 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#ECEEF2] bg-white p-4 text-xs leading-relaxed text-[#5B6270] shadow-[0_16px_40px_rgba(17,19,24,0.12)]">
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-[#111318]">{t.workspace.rankingTitle}</span>
                   <button
@@ -677,7 +690,7 @@ function LiveWorkspace({
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-x-4 gap-y-5">
+            <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-x-4 sm:gap-y-5">
               {rankedSpots.map((spot, idx) => {
                 const isSaved = savedIds.has(spot.id);
                 const photoAttr = spot.photoAttributions?.[0];
@@ -710,10 +723,10 @@ function LiveWorkspace({
                           handleToggleSave(spot.id);
                         }}
                         aria-label={isSaved ? t.workspace.unsave : t.workspace.save}
-                        className={`absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-lg backdrop-blur-md transition ${
+                        className={`absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-lg backdrop-blur-md transition md:h-7 md:w-7 ${
                           isSaved
                             ? 'bg-[#111318] text-white'
-                            : 'bg-white/85 text-[#111318] opacity-0 group-hover:opacity-100 hover:bg-white'
+                            : 'bg-white/88 text-[#111318] opacity-100 hover:bg-white md:opacity-0 md:group-hover:opacity-100'
                         }`}
                       >
                         <Heart className={`h-3.5 w-3.5 ${isSaved ? 'fill-white' : ''}`} />
@@ -858,8 +871,8 @@ export default function App() {
   // Clean session-scoped API key setup screen when VITE_GOOGLE_MAPS_API_KEY is not bundled
   if (!apiKey) {
     return (
-      <div className="flex min-h-screen w-full flex-col bg-white text-[#111318]">
-        <header className="mx-auto flex h-16 w-full max-w-[1280px] items-center justify-between px-6 sm:px-10">
+      <div className="min-h-dvh-screen pt-safe pb-safe flex w-full flex-col bg-white text-[#111318]">
+        <header className="mx-auto flex h-14 w-full max-w-[1280px] items-center justify-between px-5 sm:h-16 sm:px-10">
           <button
             type="button"
             onClick={() => setShowStart(true)}
@@ -945,12 +958,12 @@ export default function App() {
                 onChange={(e) => setKeyDraft(e.target.value)}
                 placeholder={t.workspace.keyPlaceholder}
                 autoComplete="off"
-                className="h-10.5 flex-1 rounded-xl bg-[#F3F4F6] px-3.5 text-[13px] text-[#111318] outline-none placeholder:text-[#9CA3AF] focus:bg-[#F8F9FB] focus:shadow-[0_0_0_2px_rgba(17,19,24,0.10)]"
+                className="h-11 flex-1 rounded-xl bg-[#F3F4F6] px-3.5 text-[16px] text-[#111318] outline-none placeholder:text-[#9CA3AF] focus:bg-[#F8F9FB] focus:shadow-[0_0_0_2px_rgba(17,19,24,0.10)] sm:h-10.5 sm:text-[13px]"
               />
               <button
                 type="submit"
                 disabled={!keyDraft.trim()}
-                className="h-10.5 rounded-xl bg-[#111318] px-5 text-[13px] font-medium text-white transition hover:bg-[#262933] disabled:opacity-35"
+                className="h-11 rounded-xl bg-[#111318] px-5 text-[14px] font-medium text-white transition hover:bg-[#262933] disabled:opacity-35 sm:h-10.5 sm:text-[13px]"
               >
                 {t.workspace.connect}
               </button>

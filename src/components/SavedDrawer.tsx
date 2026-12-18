@@ -36,8 +36,8 @@ export function SavedDrawer({
   const googleMapsUrl = buildGoogleMapsRouteUrl(ordered);
 
   return (
-    <aside className="fixed inset-y-0 right-0 z-[700] flex w-full max-w-[360px] flex-col border-l border-[#EFEFEF] bg-white shadow-2xl shadow-black/10 lg:static lg:z-[500] lg:h-full lg:w-[340px] lg:max-w-none lg:shrink-0 lg:shadow-none">
-      <div className="flex items-center justify-between border-b border-[#EFEFEF] px-4 py-3.5">
+    <aside className="h-dvh-screen fixed inset-y-0 right-0 z-[700] flex w-full max-w-[380px] flex-col border-l border-[#EFEFEF] bg-white shadow-2xl shadow-black/10 lg:static lg:z-[500] lg:h-full lg:w-[340px] lg:max-w-none lg:shrink-0 lg:shadow-none">
+      <div className="pt-safe flex items-center justify-between border-b border-[#EFEFEF] px-4 py-3.5">
         <div className="flex items-center gap-2">
           <Heart className="h-4 w-4 fill-[#111318] text-[#111318]" />
           <h2 className="text-sm font-semibold tracking-[-0.01em] text-[#111318]">
@@ -67,7 +67,7 @@ export function SavedDrawer({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3.5">
+      <div className="touch-scroll flex-1 overflow-y-auto p-3.5">
         {ordered.length === 0 ? (
           <div className="mt-12 px-4 text-center">
             <p className="text-sm font-semibold text-[#111318]">{t.emptyTitle}</p>
@@ -128,7 +128,7 @@ export function SavedDrawer({
       </div>
 
       {ordered.length > 0 && (
-        <div className="border-t border-[#EFEFEF] bg-white p-4">
+        <div className="pb-safe-lg border-t border-[#EFEFEF] bg-white px-4 pt-4">
           {ordered.length >= 2 && (
             <div className="mb-3 flex items-center justify-between text-xs text-[#6B7280] tabular-nums">
               <span>{t.stops(ordered.length)}</span>
@@ -141,7 +141,7 @@ export function SavedDrawer({
             href={googleMapsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#111318] px-4 py-2.5 text-xs font-medium text-white transition hover:bg-[#262933]"
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#111318] px-4 text-xs font-medium text-white transition hover:bg-[#262933]"
           >
             <ExternalLink className="h-3.5 w-3.5" />
             <span>{ordered.length === 1 ? t.openSingleMaps : t.openRouteMaps}</span>
