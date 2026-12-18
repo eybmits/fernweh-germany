@@ -264,7 +264,7 @@ export function BilderbuchDeck({
     activeCategory !== 'all' ? `${areaLabel} · ${CATEGORIES[activeCategory].shortLabel}` : areaLabel;
 
   return (
-    <div className="fixed inset-0 z-[1300] flex flex-col overflow-hidden bg-[#0E0E0D] text-white select-none">
+    <div className="fixed inset-0 z-[1300] flex flex-col overflow-hidden bg-[#090A0D] text-white select-none">
       {/* Subtle Ambient Photo Glow */}
       {activePhotoUrl && (
         <div
@@ -274,43 +274,43 @@ export function BilderbuchDeck({
       )}
 
       {/* Minimal Top Bar */}
-      <header className="relative z-20 flex h-13 shrink-0 items-center justify-between px-4 sm:px-6">
+      <header className="relative z-20 flex h-14 shrink-0 items-center justify-between px-4 sm:px-6">
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md transition hover:bg-white/20"
+          className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-md transition hover:bg-white/20"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>Map</span>
         </button>
 
         <div className="flex items-center gap-3">
-          <div className="font-mono-num text-[11px] text-white/65">
+          <div className="text-xs font-medium text-white/70 tabular-nums">
             {scopeLabel} · {(currentIndex + 1).toLocaleString()} / {spots.length.toLocaleString()}
           </div>
           {onSortModeChange && (
-            <div className="hidden items-center rounded-lg bg-white/10 p-0.5 backdrop-blur-md sm:inline-flex">
-              <button
-                type="button"
-                onClick={() => onSortModeChange('stars')}
-                className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition ${
-                  sortMode === 'stars'
-                    ? 'bg-white text-[#171715]'
-                    : 'text-white/75 hover:text-white'
-                }`}
-              >
-                ★ Stars
-              </button>
+            <div className="hidden items-center rounded-full bg-white/10 p-0.5 backdrop-blur-md sm:inline-flex">
               <button
                 type="button"
                 onClick={() => onSortModeChange('stars_x_reviews')}
-                className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition ${
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium transition ${
                   sortMode === 'stars_x_reviews'
-                    ? 'bg-white text-[#171715]'
+                    ? 'bg-white text-[#0B0D12]'
                     : 'text-white/75 hover:text-white'
                 }`}
               >
-                ★ × Reviews
+                Consensus
+              </button>
+              <button
+                type="button"
+                onClick={() => onSortModeChange('stars')}
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium transition ${
+                  sortMode === 'stars'
+                    ? 'bg-white text-[#0B0D12]'
+                    : 'text-white/75 hover:text-white'
+                }`}
+              >
+                Stars only
               </button>
             </div>
           )}
@@ -322,10 +322,10 @@ export function BilderbuchDeck({
             onClose();
             onOpenSaved();
           }}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-medium text-[#171715] transition hover:bg-white/90"
+          className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-medium text-[#0B0D12] transition hover:bg-white/90"
         >
-          <Heart className="h-3.5 w-3.5 fill-[#171715]" />
-          <span>Saved ({savedIds.size})</span>
+          <Heart className="h-3.5 w-3.5 fill-[#0B0D12]" />
+          <span className="tabular-nums">Saved ({savedIds.size})</span>
         </button>
       </header>
 
@@ -396,7 +396,7 @@ export function BilderbuchDeck({
           {saveOpacity > 0.05 && (
             <div
               style={{ opacity: saveOpacity }}
-              className="pointer-events-none absolute top-10 left-8 z-20 -rotate-6 rounded-lg border-2 border-white bg-[#1C3D32]/90 px-4 py-1.5 font-mono-num text-sm font-semibold tracking-[0.14em] uppercase"
+              className="pointer-events-none absolute top-10 left-8 z-20 -rotate-6 rounded-full border-2 border-white bg-[#0B0D12]/90 px-4 py-1.5 text-xs font-semibold tracking-[0.12em] uppercase"
             >
               Save
             </div>
@@ -404,7 +404,7 @@ export function BilderbuchDeck({
           {skipOpacity > 0.05 && (
             <div
               style={{ opacity: skipOpacity }}
-              className="pointer-events-none absolute top-10 right-8 z-20 rotate-6 rounded-lg border-2 border-white/65 bg-black/75 px-4 py-1.5 font-mono-num text-sm font-semibold tracking-[0.14em] uppercase"
+              className="pointer-events-none absolute top-10 right-8 z-20 rotate-6 rounded-full border-2 border-white/65 bg-black/75 px-4 py-1.5 text-xs font-semibold tracking-[0.12em] uppercase"
             >
               Skip
             </div>
@@ -413,15 +413,15 @@ export function BilderbuchDeck({
           {/* Clean Minimal Caption */}
           <div className="absolute right-0 bottom-0 left-0 z-10 flex items-end justify-between gap-4 p-5 sm:p-8">
             <div className="min-w-0">
-              <div className="flex items-center gap-2 font-mono-num text-[11px] text-white/80">
-                <span className="uppercase tracking-[0.06em]">{cat.shortLabel}</span>
+              <div className="flex items-center gap-2 text-xs font-medium text-white/80 tabular-nums">
+                <span>{cat.shortLabel}</span>
                 <span>·</span>
                 <span>{currentSpot.city}</span>
                 {currentSpot.rating > 0 && (
                   <>
                     <span>·</span>
                     <span className="inline-flex items-center gap-1 text-white">
-                      <Star className="h-3 w-3 fill-[#EAB308] text-[#EAB308]" />
+                      <Star className="h-3 w-3 fill-[#F59E0B] text-[#F59E0B]" />
                       {currentSpot.rating.toFixed(1)}
                       {currentSpot.reviewCount > 0 && (
                         <span className="text-white/65">
@@ -433,7 +433,7 @@ export function BilderbuchDeck({
                 )}
               </div>
 
-              <h2 className="font-display mt-1 text-4xl leading-none tracking-[-0.01em] text-white sm:text-5xl">
+              <h2 className="mt-1.5 text-3xl leading-[1.05] font-semibold tracking-[-0.03em] text-white sm:text-[44px]">
                 {currentSpot.name}
               </h2>
             </div>
@@ -443,7 +443,7 @@ export function BilderbuchDeck({
               target="_blank"
               rel="noopener noreferrer"
               onClick={(e) => e.stopPropagation()}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-white/15 px-3.5 py-2 text-xs font-medium text-white backdrop-blur-md transition hover:bg-white hover:text-[#171715]"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/15 px-4 py-2 text-xs font-medium text-white backdrop-blur-md transition hover:bg-white hover:text-[#0B0D12]"
             >
               <span>Google Maps</span>
               <ExternalLink className="h-3.5 w-3.5" />
@@ -487,11 +487,11 @@ export function BilderbuchDeck({
           onClick={() => commitSwipe('save')}
           className={`inline-flex h-11 items-center gap-2 rounded-full px-6 text-xs font-semibold transition active:scale-95 ${
             isSaved
-              ? 'bg-[#1C3D32] text-white'
-              : 'bg-white text-[#171715] hover:bg-white/90'
+              ? 'bg-white/20 text-white ring-1 ring-white/50'
+              : 'bg-white text-[#0B0D12] hover:bg-white/90'
           }`}
         >
-          <Heart className={`h-4 w-4 ${isSaved ? 'fill-white' : 'fill-[#171715]'}`} />
+          <Heart className={`h-4 w-4 ${isSaved ? 'fill-white' : 'fill-[#0B0D12]'}`} />
           <span>{isSaved ? 'Saved' : 'Save'}</span>
         </button>
       </footer>

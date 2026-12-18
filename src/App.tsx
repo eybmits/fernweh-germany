@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   Heart,
+  Info,
   List,
   Map as MapIcon,
   Search,
@@ -18,6 +19,7 @@ import type {
 import { CATEGORIES, CATEGORY_LIST } from './data/presets';
 import { formatReviewCount, isSpotInArea, rankSpots } from './utils/ranking';
 import { loadGermanyAtlas } from './utils/atlasLoader';
+import { StartPage } from './components/StartPage';
 import { MapCanvas } from './components/MapCanvas';
 import { BilderbuchDeck } from './components/BilderbuchDeck';
 import { SavedDrawer } from './components/SavedDrawer';
@@ -38,10 +40,13 @@ function readSavedIds(): string[] {
 export default function App() {
   const [spots, setSpots] = useState<Spot[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showStart, setShowStart] = useState(true);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<CategoryId | 'all'>('all');
   const [sortMode, setSortMode] = useState<'stars' | 'stars_x_reviews'>('stars_x_reviews');
+  const [rankingInfoOpen, setRankingInfoOpen] = useState(false);
+
   const [drawTool, setDrawTool] = useState<MapDrawTool>('none');
   const [areaSelection, setAreaSelection] = useState<AreaSelection | null>(null);
   const [visibleCount, setVisibleCount] = useState(40);
@@ -63,6 +68,7 @@ export default function App() {
 
   const savedIds = useMemo(() => new Set(savedIdsList), [savedIdsList]);
 
+  // Preload all 10,000 spots immediately while StartPage is visible so entering is instant
   useEffect(() => {
     let active = true;
     loadGermanyAtlas()
@@ -90,12 +96,13 @@ export default function App() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (bilderbuchOpen) setBilderbuchOpen(false);
+      else if (rankingInfoOpen) setRankingInfoOpen(false);
       else if (drawTool !== 'none') setDrawTool('none');
       else if (savedOpen) setSavedOpen(false);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [bilderbuchOpen, drawTool, savedOpen]);
+  }, [bilderbuchOpen, rankingInfoOpen, drawTool, savedOpen]);
 
   const spotsById = useMemo(() => {
     const m = new Map<string, Spot>();
@@ -173,39 +180,56 @@ export default function App() {
     );
   };
 
+  if (showStart) {
+    return (
+      <StartPage
+        totalCount={spots.length}
+        spots={spots}
+        sortMode={sortMode}
+        onSortModeChange={setSortMode}
+        onEnterMap={() => setShowStart(false)}
+        onEnterBilderbuch={(spotId) => {
+          setShowStart(false);
+          if (spotId) {
+            const idx = rankedSpots.findIndex((s) => s.id === spotId);
+            setBilderbuchStartIdx(idx >= 0 ? idx : 0);
+          } else {
+            setBilderbuchStartIdx(0);
+          }
+          setBilderbuchOpen(true);
+        }}
+      />
+    );
+  }
+
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#F6F4EF] text-[#171715]">
-      {/* Ultra-Clean Top Bar — ONLY Wordmark, Search, Bilderbuch, Saved */}
-      <header className="z-[600] flex h-13 shrink-0 items-center justify-between gap-3 border-b border-[#E5E1D8] bg-white px-4">
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-white text-[#0B0D12]">
+      {/* Modern Minimal Top Navigation */}
+      <header className="z-[600] flex h-14 shrink-0 items-center justify-between gap-4 border-b border-[#EEF0F4] bg-white px-4 sm:px-5">
         <button
           type="button"
-          onClick={() => {
-            setActiveCategory('all');
-            setSearchQuery('');
-            setAreaSelection(null);
-            setDrawTool('none');
-            setFocusTarget({ lat: 51.1657, lng: 10.4515, zoom: 6, nonce: Date.now() });
-          }}
-          className="font-display shrink-0 text-[26px] leading-none tracking-[-0.015em] text-[#171715] transition hover:opacity-75"
+          onClick={() => setShowStart(true)}
+          title="Back to overview"
+          className="shrink-0 text-[18px] font-bold tracking-[-0.035em] text-[#0B0D12] transition hover:opacity-70"
         >
-          Fernweh
+          fernweh<span className="text-[#94A3B8]">.de</span>
         </button>
 
         <div className="relative max-w-md flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#8C877E]" />
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-3.5 w-3.5 -translate-y-1/2 text-[#8A91A0]" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search castles, lakes, spas, Bogenschießen, cities…"
-            className="h-9 w-full rounded-lg border border-[#E5E1D8] bg-[#F6F4EF] pr-8 pl-9 text-xs text-[#171715] outline-none transition placeholder:text-[#8C877E] focus:border-[#171715] focus:bg-white"
+            className="h-9.5 w-full rounded-full bg-[#F4F5F7] pr-9 pl-9.5 text-[13px] text-[#0B0D12] outline-none transition placeholder:text-[#8A91A0] focus:bg-white focus:ring-1 focus:ring-[#0B0D12]"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
               aria-label="Clear search"
-              className="absolute top-1/2 right-2 -translate-y-1/2 text-[#78716C] hover:text-[#171715]"
+              className="absolute top-1/2 right-3 -translate-y-1/2 text-[#6B7280] hover:text-[#0B0D12]"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -220,7 +244,7 @@ export default function App() {
               setBilderbuchStartIdx(0);
               setBilderbuchOpen(true);
             }}
-            className="inline-flex h-8.5 items-center gap-1.5 rounded-lg bg-[#171715] px-3 text-xs font-medium text-white transition hover:bg-[#1C3D32] disabled:opacity-40"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#0B0D12] px-4 text-xs font-medium text-white transition hover:bg-[#232733] disabled:opacity-40"
           >
             <BookOpen className="h-3.5 w-3.5" />
             <span>Bilderbuch</span>
@@ -229,31 +253,31 @@ export default function App() {
           <button
             type="button"
             onClick={() => setSavedOpen((o) => !o)}
-            className={`inline-flex h-8.5 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition ${
+            className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition ${
               savedOpen || savedIds.size > 0
-                ? 'border-[#171715] bg-[#FAF9F6] text-[#171715]'
-                : 'border-[#DDD8CE] bg-white text-[#57534E] hover:border-[#171715] hover:text-[#171715]'
+                ? 'border-[#0B0D12] bg-[#F7F8FA] text-[#0B0D12]'
+                : 'border-[#E6E8EE] bg-white text-[#5B6270] hover:border-[#0B0D12] hover:text-[#0B0D12]'
             }`}
           >
             <Heart
-              className={`h-3.5 w-3.5 ${savedIds.size > 0 ? 'fill-[#171715] text-[#171715]' : ''}`}
+              className={`h-3.5 w-3.5 ${savedIds.size > 0 ? 'fill-[#0B0D12] text-[#0B0D12]' : ''}`}
             />
-            <span className="font-mono-num">{savedIds.size}</span>
+            <span className="tabular-nums">{savedIds.size}</span>
           </button>
         </div>
       </header>
 
       {/* Mobile Grid / Map Toggle */}
-      <div className="flex shrink-0 items-center justify-between border-b border-[#E5E1D8] bg-white px-3 py-1.5 md:hidden">
-        <span className="font-mono-num text-[11px] text-[#6B6860]">
+      <div className="flex shrink-0 items-center justify-between border-b border-[#EEF0F4] bg-white px-4 py-2 md:hidden">
+        <span className="text-xs font-medium text-[#6B7280] tabular-nums">
           {rankedSpots.length.toLocaleString()} places
         </span>
-        <div className="flex rounded-lg border border-[#E5E1D8] bg-[#F6F4EF] p-0.5">
+        <div className="flex rounded-full bg-[#F4F5F7] p-0.5">
           <button
             type="button"
             onClick={() => setMobilePane('grid')}
-            className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium ${
-              mobilePane === 'grid' ? 'bg-white text-[#171715] shadow-2xs' : 'text-[#6B6860]'
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${
+              mobilePane === 'grid' ? 'bg-white text-[#0B0D12] shadow-xs' : 'text-[#6B7280]'
             }`}
           >
             <List className="h-3.5 w-3.5" />
@@ -262,8 +286,8 @@ export default function App() {
           <button
             type="button"
             onClick={() => setMobilePane('map')}
-            className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium ${
-              mobilePane === 'map' ? 'bg-white text-[#171715] shadow-2xs' : 'text-[#6B6860]'
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${
+              mobilePane === 'map' ? 'bg-white text-[#0B0D12] shadow-xs' : 'text-[#6B7280]'
             }`}
           >
             <MapIcon className="h-3.5 w-3.5" />
@@ -272,23 +296,23 @@ export default function App() {
         </div>
       </div>
 
-      {/* Main Split Workspace: Visual Photo Grid + 60fps Map */}
+      {/* Main Split Workspace */}
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
-        {/* Left Visual Inspiration Panel */}
+        {/* Left Clean Visual Gallery Panel */}
         <section
           className={`${
             mobilePane === 'grid' ? 'flex' : 'hidden md:flex'
-          } h-full w-full shrink-0 flex-col border-r border-[#E5E1D8] bg-[#F6F4EF] md:w-[410px] lg:w-[450px]`}
+          } h-full w-full shrink-0 flex-col border-r border-[#EEF0F4] bg-white md:w-[440px] lg:w-[488px]`}
         >
-          {/* Single Clean Category Strip */}
-          <div className="no-scrollbar flex shrink-0 items-center gap-1.5 overflow-x-auto border-b border-[#E5E1D8] bg-white px-3 py-2.5">
+          {/* Single Airy Category Pill Row */}
+          <div className="no-scrollbar flex shrink-0 items-center gap-1.5 overflow-x-auto border-b border-[#F1F3F6] px-4 py-2.5">
             <button
               type="button"
               onClick={() => setActiveCategory('all')}
-              className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-medium transition ${
+              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
                 activeCategory === 'all'
-                  ? 'bg-[#171715] text-white'
-                  : 'text-[#57534E] hover:bg-[#F6F4EF] hover:text-[#171715]'
+                  ? 'bg-[#0B0D12] text-white'
+                  : 'text-[#5B6270] hover:bg-[#F4F5F7] hover:text-[#0B0D12]'
               }`}
             >
               All
@@ -300,10 +324,10 @@ export default function App() {
                   key={cat.id}
                   type="button"
                   onClick={() => setActiveCategory(active ? 'all' : cat.id)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
                     active
-                      ? 'bg-[#171715] text-white'
-                      : 'text-[#57534E] hover:bg-[#F6F4EF] hover:text-[#171715]'
+                      ? 'bg-[#0B0D12] text-white'
+                      : 'text-[#5B6270] hover:bg-[#F4F5F7] hover:text-[#0B0D12]'
                   }`}
                 >
                   <CategoryIcon category={cat.id} className="h-3.5 w-3.5 opacity-80" />
@@ -313,48 +337,88 @@ export default function App() {
             })}
           </div>
 
-          {/* Slim Sort Bar: Count + Stars / Stars × Reviews */}
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#E5E1D8] bg-[#FAF9F6] px-3 py-1.5">
-            <span className="font-mono-num text-[11px] text-[#6B6860]">
-              {rankedSpots.length.toLocaleString()} places
-            </span>
-            <div className="inline-flex rounded-lg border border-[#E5E1D8] bg-white p-0.5">
-              <button
-                type="button"
-                onClick={() => setSortMode('stars')}
-                className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition ${
-                  sortMode === 'stars'
-                    ? 'bg-[#171715] text-white'
-                    : 'text-[#57534E] hover:text-[#171715]'
-                }`}
-              >
-                ★ Stars
-              </button>
-              <button
-                type="button"
-                onClick={() => setSortMode('stars_x_reviews')}
-                className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition ${
-                  sortMode === 'stars_x_reviews'
-                    ? 'bg-[#171715] text-white'
-                    : 'text-[#57534E] hover:text-[#171715]'
-                }`}
-              >
-                ★ × Reviews
-              </button>
-            </div>
-          </div>
+          {/* Scrollable Visual Feed (Inline Sort Header + Borderless Photo Cards) */}
+          <div className="flex-1 overflow-y-auto px-4 pt-3 pb-6">
+            {/* Inline Minimal Sort Controls */}
+            <div className="relative mb-3.5 flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-[#6B7280] tabular-nums">
+                {rankedSpots.length.toLocaleString()} places
+              </span>
 
-          {/* 2-Column Visual Photo Grid — Zero Text Overload */}
-          <div className="flex-1 overflow-y-auto p-3">
+              <div className="flex items-center gap-1.5">
+                <div className="inline-flex rounded-full bg-[#F4F5F7] p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setSortMode('stars_x_reviews')}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
+                      sortMode === 'stars_x_reviews'
+                        ? 'bg-white text-[#0B0D12] shadow-xs'
+                        : 'text-[#6B7280] hover:text-[#0B0D12]'
+                    }`}
+                  >
+                    Consensus
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSortMode('stars')}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
+                      sortMode === 'stars'
+                        ? 'bg-white text-[#0B0D12] shadow-xs'
+                        : 'text-[#6B7280] hover:text-[#0B0D12]'
+                    }`}
+                  >
+                    Stars only
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setRankingInfoOpen((v) => !v)}
+                  aria-label="How ranking works"
+                  className="flex h-6.5 w-6.5 items-center justify-center rounded-full text-[#8A91A0] transition hover:bg-[#F4F5F7] hover:text-[#0B0D12]"
+                >
+                  <Info className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              {rankingInfoOpen && (
+                <div className="absolute top-9 right-0 z-30 w-72 rounded-2xl border border-[#E6E8EE] bg-white p-3.5 text-xs leading-relaxed text-[#5B6270] shadow-xl shadow-black/10">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-[#0B0D12]">How ranking works</span>
+                    <button
+                      type="button"
+                      onClick={() => setRankingInfoOpen(false)}
+                      className="rounded-full p-0.5 text-[#8A91A0] hover:text-[#0B0D12]"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <p className="mt-1.5">
+                    <strong className="font-semibold text-[#0B0D12]">Consensus:</strong> Bayesian
+                    star score × log(reviews). Rewards landmarks with both high stars and wide
+                    agreement.
+                  </p>
+                  <p className="mt-1.5">
+                    <strong className="font-semibold text-[#0B0D12]">Stars only:</strong> Pure
+                    star order (4.9★ down) to uncover quieter hidden gems.
+                  </p>
+                </div>
+              )}
+            </div>
+
             {loading ? (
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-x-3.5 gap-y-5">
                 {[1, 2, 3, 4, 5, 6].map((n) => (
-                  <div key={n} className="aspect-[4/3] animate-pulse rounded-xl bg-[#EAE6DD]" />
+                  <div key={n}>
+                    <div className="aspect-[4/3] animate-pulse rounded-2xl bg-[#F2F4F7]" />
+                    <div className="mt-2 h-3.5 w-3/4 animate-pulse rounded bg-[#F2F4F7]" />
+                    <div className="mt-1.5 h-3 w-1/2 animate-pulse rounded bg-[#F2F4F7]" />
+                  </div>
                 ))}
               </div>
             ) : rankedSpots.length === 0 ? (
-              <div className="mt-12 text-center">
-                <p className="text-sm font-medium text-[#171715]">No places in this selection</p>
+              <div className="mt-16 text-center">
+                <p className="text-sm font-semibold text-[#0B0D12]">No places in this selection</p>
                 <button
                   type="button"
                   onClick={() => {
@@ -362,14 +426,15 @@ export default function App() {
                     setAreaSelection(null);
                     setSearchQuery('');
                   }}
-                  className="mt-3 rounded-lg bg-[#171715] px-3.5 py-1.5 text-xs font-medium text-white"
+                  className="mt-3 rounded-full bg-[#0B0D12] px-4 py-2 text-xs font-medium text-white"
                 >
-                  Reset
+                  Reset filters
                 </button>
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-2 gap-2.5">
+                {/* Borderless Modern 2-Column Photo Grid */}
+                <div className="grid grid-cols-2 gap-x-3.5 gap-y-5">
                   {rankedSpots.slice(0, visibleCount).map((spot, idx) => {
                     const isSaved = savedIds.has(spot.id);
                     return (
@@ -381,17 +446,17 @@ export default function App() {
                           setBilderbuchStartIdx(idx);
                           setBilderbuchOpen(true);
                         }}
-                        className="group cursor-pointer overflow-hidden rounded-xl border border-[#E5E1D8] bg-white transition hover:border-[#171715]"
+                        className="group cursor-pointer"
                       >
-                        <div className="relative aspect-[16/11] w-full">
+                        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[#F2F4F7]">
                           <SpotPhoto spot={spot} className="h-full w-full" />
 
                           {spot.rating > 0 && (
-                            <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-md bg-black/72 px-1.5 py-0.5 font-mono-num text-[10px] font-semibold text-white backdrop-blur-xs">
-                              <Star className="h-2.5 w-2.5 fill-[#EAB308] text-[#EAB308]" />
+                            <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-black/68 px-2 py-0.5 text-[11px] font-medium text-white tabular-nums backdrop-blur-md">
+                              <Star className="h-2.5 w-2.5 fill-[#F59E0B] text-[#F59E0B]" />
                               <span>{spot.rating.toFixed(1)}</span>
                               {spot.reviewCount > 0 && (
-                                <span className="font-normal text-white/70">
+                                <span className="text-white/70">
                                   · {formatReviewCount(spot.reviewCount)}
                                 </span>
                               )}
@@ -405,21 +470,21 @@ export default function App() {
                               handleToggleSave(spot.id);
                             }}
                             aria-label={isSaved ? 'Unsave' : 'Save'}
-                            className={`absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-full backdrop-blur-xs transition ${
+                            className={`absolute top-2.5 right-2.5 flex h-7.5 w-7.5 items-center justify-center rounded-full backdrop-blur-md transition ${
                               isSaved
-                                ? 'bg-[#171715] text-white'
-                                : 'bg-white/85 text-[#171715] hover:bg-white'
+                                ? 'bg-[#0B0D12] text-white'
+                                : 'bg-white/88 text-[#0B0D12] opacity-90 hover:bg-white hover:opacity-100'
                             }`}
                           >
                             <Heart className={`h-3.5 w-3.5 ${isSaved ? 'fill-white' : ''}`} />
                           </button>
                         </div>
 
-                        <div className="px-2.5 py-2">
-                          <h3 className="truncate text-xs font-semibold text-[#171715]">
+                        <div className="mt-2 px-0.5">
+                          <h3 className="truncate text-[13px] font-semibold tracking-[-0.01em] text-[#0B0D12]">
                             {spot.name}
                           </h3>
-                          <p className="mt-0.5 truncate text-[11px] text-[#78716C]">{spot.city}</p>
+                          <p className="mt-0.5 truncate text-xs text-[#6B7280]">{spot.city}</p>
                         </div>
                       </article>
                     );
@@ -430,9 +495,10 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setVisibleCount((c) => c + 40)}
-                    className="mt-3 w-full rounded-xl border border-[#DDD8CE] bg-white py-2.5 text-xs font-medium text-[#171715] transition hover:border-[#171715]"
+                    className="mt-6 w-full rounded-full border border-[#E2E5EC] bg-white py-2.5 text-xs font-medium text-[#0B0D12] transition hover:border-[#0B0D12] hover:bg-[#F7F8FA]"
                   >
-                    Show more ({visibleCount} of {rankedSpots.length.toLocaleString()})
+                    Show more ({visibleCount.toLocaleString()} of{' '}
+                    {rankedSpots.length.toLocaleString()})
                   </button>
                 )}
               </>
@@ -464,7 +530,7 @@ export default function App() {
           />
         </main>
 
-        {/* Minimal Saved Drawer */}
+        {/* Clean Saved Drawer */}
         <SavedDrawer
           isOpen={savedOpen}
           savedSpots={savedSpots}

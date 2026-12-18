@@ -13,10 +13,23 @@ const ROAD_WINDING_FACTOR = 1.3;
 const AVG_ROADTRIP_SPEED_KMH = 74;
 
 /**
- * Bayesian weighted Google rating:
- *   B = (v * R + m * C) / (v + m)
- * Balances raw star rating (R) with review count (v) against prior mean (C) and smoothing weight (m).
+ * Bayesian Consensus Score (Stars × Review Agreement):
+ *   B = (v * R + m * C) / (v + m)   [Bayesian-smoothed star mean, m = 450, C = 4.55]
+ *   Consensus = (B - 3.5)^2 * ln(v + 1)
+ * Rewards places that combine BOTH high star ratings AND massive public agreement,
+ * preventing 10-review 5.0★ noise from beating 50,000-review 4.8★ icons AND preventing
+ * high-volume mediocre 4.3★ traps from beating universally loved 4.8★ landmarks.
  */
+export function computeConsensusScore(rating: number, reviewCount: number): number {
+  if (!rating || rating <= 0) return 0;
+  const v = Math.max(0, reviewCount || 0);
+  const R = Math.max(0, Math.min(5, rating));
+  const m = 450;
+  const C = 4.55;
+  const bayesian = (v * R + m * C) / (v + m);
+  return Math.pow(Math.max(0, bayesian - 3.5), 2) * Math.log(v + 1);
+}
+
 export function rankSpots(
   spots: Spot[],
   sortMode: SortMode,
@@ -94,8 +107,8 @@ export function rankSpots(
       return (b.wikiSitelinks || 0) - (a.wikiSitelinks || 0);
     }
     if (sortMode === 'stars_x_reviews') {
-      const scoreA = a.rating * a.reviewCount;
-      const scoreB = b.rating * b.reviewCount;
+      const scoreA = computeConsensusScore(a.rating, a.reviewCount);
+      const scoreB = computeConsensusScore(b.rating, b.reviewCount);
       if (scoreB !== scoreA) return scoreB - scoreA;
       if (b.rating !== a.rating) return b.rating - a.rating;
       return (b.wikiSitelinks || 0) - (a.wikiSitelinks || 0);

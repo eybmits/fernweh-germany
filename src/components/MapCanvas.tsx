@@ -93,13 +93,22 @@ export function MapCanvas({
     if (!containerRef.current || mapRef.current) return;
 
     const map = L.map(containerRef.current, {
-      center: [51.1657, 10.4515],
+      center: [51.18, 10.45],
       zoom: 6,
       minZoom: 5,
       maxZoom: 18,
       zoomControl: false,
       preferCanvas: true,
     });
+
+    // Frame Germany cleanly from the Alps to Sylt/Rügen without excess neighboring water
+    map.fitBounds(
+      [
+        [47.27, 5.86],
+        [55.05, 15.04],
+      ],
+      { padding: [24, 24], animate: false }
+    );
 
     L.control.zoom({ position: 'bottomright' }).addTo(map);
 
@@ -250,14 +259,14 @@ export function MapCanvas({
       drawing = true;
       pts = [toLatLng(ev)];
       clearDraft();
-      draftLine = L.polyline(pts, { color: '#171715', weight: 2.5, dashArray: '5 5' }).addTo(
+      draftLine = L.polyline(pts, { color: '#0B0D12', weight: 2.5, dashArray: '5 5' }).addTo(
         areaGroup
       );
       draftPoly = L.polygon(pts, {
-        color: '#1C3D32',
+        color: '#0B0D12',
         weight: 1.5,
-        fillColor: '#1C3D32',
-        fillOpacity: 0.14,
+        fillColor: '#0B0D12',
+        fillOpacity: 0.1,
       }).addTo(areaGroup);
     };
 
@@ -308,17 +317,17 @@ export function MapCanvas({
     if (areaSelection.type === 'radius') {
       L.circle(areaSelection.center, {
         radius: areaSelection.radiusKm * 1000,
-        color: '#1C3D32',
+        color: '#0B0D12',
         weight: 2,
         dashArray: '6 5',
-        fillColor: '#1C3D32',
-        fillOpacity: 0.1,
+        fillColor: '#0B0D12',
+        fillOpacity: 0.08,
         interactive: false,
       }).addTo(group);
 
       const dot = L.divIcon({
         className: '',
-        html: `<div style="width:12px;height:12px;border-radius:99px;background:#1C3D32;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);"></div>`,
+        html: `<div style="width:12px;height:12px;border-radius:99px;background:#0B0D12;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);"></div>`,
         iconSize: [12, 12],
         iconAnchor: [6, 6],
       });
@@ -327,10 +336,10 @@ export function MapCanvas({
       );
     } else if (areaSelection.points.length >= 3) {
       L.polygon(areaSelection.points, {
-        color: '#1C3D32',
+        color: '#0B0D12',
         weight: 2,
-        fillColor: '#1C3D32',
-        fillOpacity: 0.12,
+        fillColor: '#0B0D12',
+        fillOpacity: 0.1,
         interactive: false,
       }).addTo(group);
     }
@@ -358,25 +367,25 @@ export function MapCanvas({
     const cat = CATEGORIES[spot.category];
     return `
       <div style="font-family:var(--font-sans);background:#FFFFFF;overflow:hidden;">
-        <div style="position:relative;height:132px;background:#EAE6DD;overflow:hidden;">
+        <div style="position:relative;height:138px;background:#F2F4F7;overflow:hidden;">
           <img src="${escapeHtml(photo)}" alt="${escapeHtml(spot.name)}" onerror="this.onerror=null;this.src='${escapeHtml(fallback)}';" style="width:100%;height:100%;object-fit:cover;display:block;" />
           ${
             spot.rating > 0
-              ? `<span style="position:absolute;bottom:8px;left:8px;background:rgba(23,23,21,0.82);color:#fff;font-family:var(--font-mono);font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:6px;">★ ${spot.rating.toFixed(1)}</span>`
+              ? `<span style="position:absolute;bottom:8px;left:8px;background:rgba(11,13,18,0.78);color:#fff;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;backdrop-filter:blur(6px);">★ ${spot.rating.toFixed(1)}</span>`
               : ''
           }
         </div>
-        <div style="padding:11px 12px 12px;">
-          <div style="font-size:13.5px;font-weight:700;color:#171715;line-height:1.25;">${escapeHtml(spot.name)}</div>
-          <div style="font-size:11px;color:#78716C;margin-top:2px;">${escapeHtml(spot.city)} · ${escapeHtml(cat.shortLabel)}</div>
-          <div style="display:flex;gap:6px;margin-top:10px;">
-            <button data-action="save" style="flex:1;cursor:pointer;border:none;border-radius:7px;padding:6px 9px;font-size:11px;font-weight:600;background:${isSaved ? '#1C3D32' : '#171715'};color:#fff;">
+        <div style="padding:12px 13px 13px;">
+          <div style="font-size:13.5px;font-weight:600;color:#0B0D12;line-height:1.25;">${escapeHtml(spot.name)}</div>
+          <div style="font-size:11.5px;color:#6B7280;margin-top:2px;">${escapeHtml(spot.city)} · ${escapeHtml(cat.shortLabel)}</div>
+          <div style="display:flex;gap:6px;margin-top:11px;">
+            <button data-action="save" style="flex:1;cursor:pointer;border:none;border-radius:99px;padding:6px 10px;font-size:11.5px;font-weight:600;background:${isSaved ? '#232733' : '#0B0D12'};color:#fff;">
               ${isSaved ? '♥ Saved' : '♡ Save'}
             </button>
-            <button data-action="bilderbuch" style="cursor:pointer;border:1px solid #DDD8CE;border-radius:7px;padding:6px 9px;font-size:11px;font-weight:600;background:#fff;color:#171715;">
+            <button data-action="bilderbuch" style="cursor:pointer;border:1px solid #E2E5EC;border-radius:99px;padding:6px 11px;font-size:11.5px;font-weight:600;background:#fff;color:#0B0D12;">
               Photos
             </button>
-            <a href="${escapeHtml(spot.googleMapsUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;border:1px solid #DDD8CE;border-radius:7px;padding:6px 8px;font-size:11px;font-weight:600;background:#FAF9F6;color:#44403C;text-decoration:none;">
+            <a href="${escapeHtml(spot.googleMapsUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;border:1px solid #E2E5EC;border-radius:99px;padding:6px 10px;font-size:11.5px;font-weight:600;background:#F7F8FA;color:#374151;text-decoration:none;">
               Maps ↗
             </a>
           </div>
@@ -471,15 +480,15 @@ export function MapCanvas({
       let size: [number, number];
 
       if (isSaved) {
-        html = `<div class="atlas-pin ${isHovered ? 'atlas-pin-hovered' : ''}" style="display:inline-flex;align-items:center;gap:4px;background:#171715;color:#fff;border:2px solid #fff;border-radius:99px;padding:3px 8px;box-shadow:0 4px 12px rgba(0,0,0,0.28);font-family:var(--font-mono);font-size:10.5px;font-weight:600;"><span>♥</span>${spot.rating > 0 ? `<span>${spot.rating.toFixed(1)}</span>` : ''}</div>`;
+        html = `<div class="atlas-pin ${isHovered ? 'atlas-pin-hovered' : ''}" style="display:inline-flex;align-items:center;gap:4px;background:#0B0D12;color:#fff;border:2px solid #fff;border-radius:99px;padding:3px 8px;box-shadow:0 4px 12px rgba(11,13,18,0.28);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;"><span>♥</span>${spot.rating > 0 ? `<span>${spot.rating.toFixed(1)}</span>` : ''}</div>`;
         size = [spot.rating > 0 ? 54 : 30, 24];
       } else if (isHovered) {
         const short = spot.name.length > 20 ? `${spot.name.slice(0, 19)}…` : spot.name;
-        html = `<div class="atlas-pin atlas-pin-hovered" style="display:inline-flex;align-items:center;gap:5px;background:#171715;color:#fff;border:1.5px solid #fff;border-radius:99px;padding:3px 9px;box-shadow:0 6px 14px rgba(0,0,0,0.3);font-size:10.5px;font-weight:600;white-space:nowrap;"><span style="width:6px;height:6px;border-radius:99px;background:#fff;"></span><span>${escapeHtml(short)}</span></div>`;
-        size = [148, 24];
+        html = `<div class="atlas-pin atlas-pin-hovered" style="display:inline-flex;align-items:center;gap:5px;background:#0B0D12;color:#fff;border:1.5px solid #fff;border-radius:99px;padding:3px 10px;box-shadow:0 6px 16px rgba(11,13,18,0.3);font-size:11px;font-weight:600;white-space:nowrap;"><span style="width:6px;height:6px;border-radius:99px;background:#fff;"></span><span>${escapeHtml(short)}</span></div>`;
+        size = [152, 24];
       } else {
-        html = `<div class="atlas-pin" style="display:inline-flex;align-items:center;gap:4px;background:#fff;color:#171715;border:1.25px solid rgba(23,23,21,0.18);border-radius:99px;padding:2.5px 7px;box-shadow:0 2px 7px rgba(0,0,0,0.14);font-family:var(--font-mono);font-size:10px;font-weight:600;"><span style="width:6px;height:6px;border-radius:99px;background:${cat.color};"></span><span>${spot.rating.toFixed(1)}</span></div>`;
-        size = [46, 21];
+        html = `<div class="atlas-pin" style="display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,0.96);color:#0B0D12;border:1px solid rgba(11,13,18,0.12);border-radius:99px;padding:2.5px 7.5px;box-shadow:0 2px 8px rgba(11,13,18,0.14);font-size:10.5px;font-weight:600;font-variant-numeric:tabular-nums;"><span style="width:6px;height:6px;border-radius:99px;background:${cat.color};"></span><span>${spot.rating.toFixed(1)}</span></div>`;
+        size = [46, 22];
       }
 
       const marker = L.marker([spot.lat, spot.lng], {
@@ -534,17 +543,17 @@ export function MapCanvas({
     <div className="relative h-full w-full overflow-hidden">
       <div ref={containerRef} className="h-full w-full" />
 
-      {/* Minimal Top Map Bar: ONLY Radius, Draw Area, and Satellite Toggle */}
-      <div className="pointer-events-none absolute top-3 right-3 left-3 z-[450] flex items-center justify-between gap-2">
+      {/* Modern Floating Pill Map Controls */}
+      <div className="pointer-events-none absolute top-3.5 right-3.5 left-3.5 z-[450] flex items-center justify-between gap-2">
         <div className="pointer-events-auto flex items-center gap-1.5">
-          <div className="flex items-center rounded-lg border border-[#DDD8CE] bg-white/95 p-0.5 shadow-sm backdrop-blur-xs">
+          <div className="flex items-center rounded-full border border-black/[0.06] bg-white/92 p-1 shadow-[0_2px_14px_rgba(11,13,18,0.10)] backdrop-blur-md">
             <button
               type="button"
               onClick={handleToggleRadius}
-              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
                 drawTool === 'radius' || areaSelection?.type === 'radius'
-                  ? 'bg-[#171715] text-white'
-                  : 'text-[#44403C] hover:text-[#171715]'
+                  ? 'bg-[#0B0D12] text-white'
+                  : 'text-[#374151] hover:text-[#0B0D12]'
               }`}
             >
               <CircleDot className="h-3.5 w-3.5" />
@@ -554,10 +563,10 @@ export function MapCanvas({
             <button
               type="button"
               onClick={() => onDrawToolChange(drawTool === 'draw' ? 'none' : 'draw')}
-              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
                 drawTool === 'draw' || areaSelection?.type === 'polygon'
-                  ? 'bg-[#171715] text-white'
-                  : 'text-[#44403C] hover:text-[#171715]'
+                  ? 'bg-[#0B0D12] text-white'
+                  : 'text-[#374151] hover:text-[#0B0D12]'
               }`}
             >
               <Pencil className="h-3.5 w-3.5" />
@@ -569,22 +578,22 @@ export function MapCanvas({
         <button
           type="button"
           onClick={() => setSatellite((s) => !s)}
-          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-lg border border-[#DDD8CE] bg-white/95 px-2.5 py-1.5 text-xs font-medium text-[#171715] shadow-sm backdrop-blur-xs transition hover:border-[#171715]"
+          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-black/[0.06] bg-white/92 px-3.5 py-2 text-xs font-medium text-[#0B0D12] shadow-[0_2px_14px_rgba(11,13,18,0.10)] backdrop-blur-md transition hover:bg-white"
         >
-          <Layers className="h-3.5 w-3.5 text-[#6B6860]" />
-          <span>{satellite ? 'Atlas' : 'Satellite'}</span>
+          <Layers className="h-3.5 w-3.5 text-[#6B7280]" />
+          <span>{satellite ? 'Map' : 'Satellite'}</span>
         </button>
       </div>
 
       {/* Draw Prompt */}
       {drawTool === 'draw' && (
-        <div className="pointer-events-none absolute bottom-5 left-1/2 z-[460] -translate-x-1/2">
-          <div className="pointer-events-auto flex items-center gap-3 rounded-xl bg-[#171715] px-4 py-2.5 text-xs font-medium text-white shadow-xl">
+        <div className="pointer-events-none absolute bottom-6 left-1/2 z-[460] -translate-x-1/2">
+          <div className="pointer-events-auto flex items-center gap-3 rounded-full bg-[#0B0D12] px-5 py-2.5 text-xs font-medium text-white shadow-xl">
             <span>Drag on the map to draw an area</span>
             <button
               type="button"
               onClick={() => onDrawToolChange('none')}
-              className="rounded bg-white/15 px-2 py-0.5 text-[11px] hover:bg-white/25"
+              className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] hover:bg-white/25"
             >
               Cancel
             </button>
@@ -594,19 +603,19 @@ export function MapCanvas({
 
       {/* Active Area Bar -> Direct Launch into Bilderbuch */}
       {drawTool !== 'draw' && areaSelection && (
-        <div className="pointer-events-none absolute right-14 bottom-5 left-3 z-[460] flex justify-center">
-          <div className="pointer-events-auto flex flex-wrap items-center gap-2.5 rounded-xl border border-[#DDD8CE] bg-white/97 px-3.5 py-2 text-xs shadow-xl backdrop-blur-sm">
+        <div className="pointer-events-none absolute right-14 bottom-6 left-3.5 z-[460] flex justify-center">
+          <div className="pointer-events-auto flex flex-wrap items-center gap-2.5 rounded-full border border-black/[0.06] bg-white/96 px-4 py-2 text-xs shadow-[0_10px_30px_rgba(11,13,18,0.16)] backdrop-blur-md">
             {areaSelection.type === 'radius' ? (
               <>
                 <button
                   type="button"
                   onClick={onUseGpsForRadius}
-                  className="inline-flex items-center gap-1 rounded-md border border-[#E5E1D8] bg-[#FAF9F6] px-2 py-1 text-[11px] font-medium text-[#171715] hover:border-[#171715]"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#F4F5F7] px-2.5 py-1 text-[11px] font-medium text-[#0B0D12] hover:bg-[#E8EBF0]"
                 >
-                  <LocateFixed className="h-3 w-3 text-[#1C3D32]" />
+                  <LocateFixed className="h-3 w-3 text-[#0B0D12]" />
                   <span>My GPS</span>
                 </button>
-                <span className="font-mono-num text-[11px] font-semibold text-[#171715]">
+                <span className="text-xs font-semibold text-[#0B0D12] tabular-nums">
                   {areaSelection.radiusKm} km
                 </span>
                 <input
@@ -622,26 +631,26 @@ export function MapCanvas({
                       radiusKm: Number(e.target.value),
                     })
                   }
-                  className="w-24 accent-[#1C3D32] sm:w-28"
+                  className="w-24 accent-[#0B0D12] sm:w-28"
                 />
               </>
             ) : (
               <button
                 type="button"
                 onClick={() => onDrawToolChange('draw')}
-                className="rounded-md border border-[#E5E1D8] bg-[#FAF9F6] px-2 py-1 text-[11px] font-medium text-[#171715] hover:border-[#171715]"
+                className="rounded-full bg-[#F4F5F7] px-2.5 py-1 text-[11px] font-medium text-[#0B0D12] hover:bg-[#E8EBF0]"
               >
                 Redraw
               </button>
             )}
 
-            <span className="font-mono-num text-[11px] text-[#6B6860]">{spots.length} places</span>
+            <span className="text-xs text-[#6B7280] tabular-nums">{spots.length} places</span>
 
             {spots.length > 0 && (
               <button
                 type="button"
                 onClick={onOpenBilderbuch}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#171715] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-[#1C3D32]"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#0B0D12] px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-[#232733]"
               >
                 <BookOpen className="h-3.5 w-3.5" />
                 <span>Bilderbuch ({spots.length})</span>
@@ -655,7 +664,7 @@ export function MapCanvas({
                 onDrawToolChange('none');
               }}
               aria-label="Clear area"
-              className="rounded-md p-1 text-[#78716C] hover:bg-[#F6F4EF] hover:text-[#171715]"
+              className="rounded-full p-1 text-[#6B7280] hover:bg-[#F4F5F7] hover:text-[#0B0D12]"
             >
               <X className="h-3.5 w-3.5" />
             </button>
