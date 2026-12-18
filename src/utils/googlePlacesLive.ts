@@ -61,38 +61,56 @@ const EXCLUDED_GENERIC_TYPES = new Set([
   'parking',
 ]);
 
-const CATEGORY_TEXT_QUERIES: Record<Lang, Record<CategoryId | 'all', string>> = {
+// Biggest categories run 2 complementary Place.searchByText queries (up to ~35-40 deduplicated Google-rated places);
+// focused categories run 1 targeted query to keep quota usage clean and fast.
+const CATEGORY_TEXT_QUERIES: Record<Lang, Record<CategoryId | 'all', string[]>> = {
   de: {
-    all: 'schönste Sehenswürdigkeiten Burgen Seen Natur Ausflugsziele',
-    castles: 'Burg Schloss Palast Festung',
-    lakes: 'See Bergsee Insel Küste Strand',
-    scenic: 'Aussichtspunkt Gipfel Panorama Felsen',
-    gorges: 'Klamm Schlucht Höhle Salzbergwerk Besucherbergwerk',
-    unique_dining: 'Destillerie Brennerei Weingut historische Brauerei Erlebnisrestaurant',
-    roadtrip: 'Panoramastraße Hängebrücke Freizeitpark Bergbahn Sommerrodelbahn',
-    exhibitions: 'Museum Sonderausstellung Technikmuseum Planetarium Oper',
-    spas: 'Therme Thermalbad Spa Wellness',
-    archery: '3D Bogenparcours Bogenschießen',
-    wildlife: 'Wildpark Zoo Falknerei Aquarium Tierpark',
-    gardens: 'Schlosspark Botanischer Garten Landschaftspark',
-    monasteries: 'Kloster Abtei Stift Wallfahrtskirche',
-    ruins: 'Burgruine Schlossruine',
+    all: [
+      'schönste Burgen Schlösser Altstädte Sehenswürdigkeiten',
+      'schönste Seen Klammen Wasserfälle Aussichtspunkte Naturwunder',
+    ],
+    castles: ['Schloss Palast Residenz', 'Burg Festung Wasserschloss'],
+    lakes: ['Bergsee See Stausee', 'Insel Küste Strand Steilküste'],
+    old_towns: ['historische Altstadt Fachwerkstadt', 'Marktplatz Fachwerkhäuser Altstadt'],
+    scenic: ['Aussichtspunkt Aussichtsturm Skywalk', 'Berggipfel Panorama Felsen'],
+    gorges: ['Klamm Schlucht', 'Wasserfall'],
+    caves_mines: ['Salzbergwerk Besucherbergwerk Erlebnisbergwerk', 'Tropfsteinhöhle Schauhöhle'],
+    wineries: ['Weingut Vinothek', 'Destillerie Brennerei Klosterbrauerei'],
+    unique_dining: ['Berghütte Panoramarestaurant Burgrestaurant Erlebnisrestaurant'],
+    theme_parks: ['Freizeitpark Erlebnispark', 'Baumwipfelpfad Sommerrodelbahn Kletterwald'],
+    tech_science: ['Technikmuseum Automuseum Luftfahrtmuseum', 'Planetarium Erlebniswelt'],
+    exhibitions: ['Kunstmuseum Museum Ausstellung', 'Oper Konzerthaus Kultur'],
+    spas: ['Therme Thermalbad Spa Saunalandschaft'],
+    roadtrip: ['Panoramastraße Hängebrücke Bergbahn Museumsbahn'],
+    archery: ['3D Bogenparcours Bogenschießen'],
+    wildlife: ['Wildpark Zoo Falknerei Aquarium Tierpark'],
+    gardens: ['Schlosspark Botanischer Garten Landschaftspark'],
+    monasteries: ['Kloster Abtei Stift Wallfahrtskirche'],
+    ruins: ['Burgruine Schlossruine'],
   },
   en: {
-    all: 'top landmarks castles alpine lakes scenic attractions Germany',
-    castles: 'castle palace fortress',
-    lakes: 'lake alpine lake island coast',
-    scenic: 'scenic viewpoint mountain peak panorama',
-    gorges: 'gorge canyon cave salt mine',
-    unique_dining: 'distillery winery historic brewery destination restaurant',
-    roadtrip: 'scenic drive suspension bridge theme park mountain railway',
-    exhibitions: 'museum exhibition technology museum planetarium opera',
-    spas: 'thermal spa therme wellness',
-    archery: '3D archery range Bogenschießen',
-    wildlife: 'wildlife park zoo falconry aquarium',
-    gardens: 'botanical garden palace garden park',
-    monasteries: 'monastery abbey',
-    ruins: 'castle ruins medieval ruins',
+    all: [
+      'top castles palaces historic old towns landmarks Germany',
+      'top alpine lakes gorges waterfalls scenic viewpoints Germany',
+    ],
+    castles: ['palace royal residence castle', 'medieval castle fortress'],
+    lakes: ['alpine lake scenic lake', 'island coast beach chalk cliffs'],
+    old_towns: ['historic old town half-timbered', 'medieval town square Germany'],
+    scenic: ['scenic viewpoint lookout tower', 'mountain peak panorama rock formation'],
+    gorges: ['gorge canyon', 'waterfall'],
+    caves_mines: ['salt mine historic mine museum', 'show cave stalactite cave'],
+    wineries: ['winery vineyard estate', 'distillery historic monastery brewery'],
+    unique_dining: ['mountain hut panorama restaurant castle restaurant unique dining'],
+    theme_parks: ['theme park amusement park', 'treetop walk alpine coaster zipline'],
+    tech_science: ['technology museum car museum aviation museum', 'planetarium science center'],
+    exhibitions: ['art museum exhibition gallery', 'opera house concert hall'],
+    spas: ['thermal spa therme sauna wellness'],
+    roadtrip: ['scenic mountain road suspension bridge mountain railway'],
+    archery: ['3D archery range Bogenschießen'],
+    wildlife: ['wildlife park zoo falconry aquarium'],
+    gardens: ['botanical garden palace park landscape park'],
+    monasteries: ['monastery abbey'],
+    ruins: ['castle ruins medieval ruins'],
   },
 };
 
@@ -107,17 +125,24 @@ function inferCategoryFromPlace(
 
   if (/bogen|archery/.test(hay)) return 'archery';
   if (/ruine|ruins/.test(hay)) return 'ruins';
-  if (/schloss|burg|festung|castle|palace|fortress/.test(hay)) return 'castles';
-  if (/klamm|schlucht|höhle|hoehle|bergwerk|salz|cave|gorge|canyon|mine/.test(hay)) return 'gorges';
+  if (/schloss|burg|festung|residenz|castle|palace|fortress/.test(hay)) return 'castles';
+  if (/salzbergwerk|bergwerk|grube|höhle|hoehle|grotte|cave|mine/.test(hay)) return 'caves_mines';
+  if (/klamm|schlucht|wasserfall|gorge|canyon|waterfall/.test(hay)) return 'gorges';
+  if (/altstadt|fachwerk|marktplatz|old town/.test(hay)) return 'old_towns';
   if (/therme|thermal|spa|sauna|wellness/.test(hay)) return 'spas';
   if (/kloster|abtei|stift|monastery|abbey/.test(hay)) return 'monasteries';
   if (/zoo|wildpark|tierpark|aquarium|falkner|wildlife/.test(hay)) return 'wildlife';
   if (/botanisch|schlosspark|garten|garden/.test(hay)) return 'gardens';
-  if (/destillerie|brennerei|weingut|brauerei|winery|brewery|distillery|restaurant|gaststätte/.test(hay))
-    return 'unique_dining';
-  if (/museum|ausstellung|oper|planetarium|gallery|exhibition/.test(hay)) return 'exhibitions';
-  if (/see|insel|küste|strand|wasserfall|lake|island|beach|waterfall/.test(hay)) return 'lakes';
-  if (/freizeitpark|brücke|bahn|rodel|amusement_park|roller/.test(hay)) return 'roadtrip';
+  if (/destillerie|brennerei|weingut|vinothek|brauerei|winery|brewery|distillery/.test(hay))
+    return 'wineries';
+  if (/restaurant|berghütte|berggasthof|gaststätte|gasthaus/.test(hay)) return 'unique_dining';
+  if (/freizeitpark|erlebnispark|baumwipfel|rodelbahn|kletterwald|zipline|amusement_park/.test(hay))
+    return 'theme_parks';
+  if (/technikmuseum|automuseum|planetarium|miniatur|autostadt|porsche|mercedes|bmw|science/.test(hay))
+    return 'tech_science';
+  if (/museum|ausstellung|oper|galerie|gallery|exhibition/.test(hay)) return 'exhibitions';
+  if (/see|insel|küste|strand|kliff|lake|island|beach/.test(hay)) return 'lakes';
+  if (/panoramastraße|hängebrücke|bergbahn|brücke|railway/.test(hay)) return 'roadtrip';
   return 'scenic';
 }
 
@@ -127,7 +152,6 @@ function extractCity(formattedAddress?: string | null): string {
     .split(',')
     .map((p) => p.trim())
     .filter(Boolean);
-  // German addresses look like: "Neuschwansteinstraße 20, 87645 Schwangau, Deutschland"
   for (let i = parts.length - 1; i >= 0; i--) {
     const part = parts[i];
     if (/^(germany|deutschland)$/i.test(part)) continue;
@@ -175,9 +199,7 @@ export function mapGooglePlaceToSpot(
       photoUrls.push(hdUri);
       const attr = photo.authorAttributions?.[0];
       photoAttributions.push(
-        attr?.displayName
-          ? { displayName: attr.displayName, uri: attr.uri || null }
-          : null
+        attr?.displayName ? { displayName: attr.displayName, uri: attr.uri || null } : null
       );
     } catch {
       // skip malformed photo object
@@ -213,7 +235,13 @@ export function mapGooglePlaceToSpot(
     rating: Number(rating.toFixed(1)),
     reviewCount,
     source: 'google_live',
-    weather: category === 'exhibitions' || category === 'spas' ? 'indoor' : 'outdoor',
+    weather:
+      category === 'exhibitions' ||
+      category === 'spas' ||
+      category === 'tech_science' ||
+      category === 'caves_mines'
+        ? 'indoor'
+        : 'outdoor',
     durationHours: 2,
     priceTier: 'low',
     bestSeason: 'Ganzjährig',
@@ -282,9 +310,9 @@ export interface LivePlacesSearchParams {
 }
 
 /**
- * Executes a single quota-efficient live Places API (New) query via the official JS SDK
- * (`Place.searchNearby` or `Place.searchByText`), returning only genuinely Google-rated spots
- * with dynamic photo URIs and mandatory author attributions.
+ * Executes quota-efficient live Places API (New) search via the official JS SDK
+ * (`Place.searchNearby` or 1-2 complementary `Place.searchByText` queries for broad categories),
+ * returning only genuinely Google-rated spots with dynamic photo URIs and mandatory author attributions.
  */
 export async function searchLiveGooglePlaces({
   placesLib,
@@ -296,7 +324,7 @@ export async function searchLiveGooglePlaces({
 }: LivePlacesSearchParams): Promise<Spot[]> {
   const { Place, SearchNearbyRankPreference } = placesLib;
   const trimmedQuery = searchQuery.trim();
-  const baseCategoryQuery = CATEGORY_TEXT_QUERIES[lang][category];
+  const baseQueries = CATEGORY_TEXT_QUERIES[lang][category];
 
   let rawPlaces: google.maps.places.Place[] = [];
 
@@ -326,39 +354,54 @@ export async function searchLiveGooglePlaces({
     const res = await Place.searchNearby(request);
     rawPlaces = res.places || [];
   } else {
-    // Use Place.searchByText for Germany-wide discovery, specific categories, drawn polygons, >50 km radii, or custom search
-    const textQuery = trimmedQuery
-      ? category === 'all'
-        ? `${trimmedQuery} Deutschland`
-        : `${trimmedQuery} ${baseCategoryQuery}`
-      : areaSelection || viewportBounds
-        ? baseCategoryQuery
-        : `${baseCategoryQuery} Deutschland`;
+    const queries = trimmedQuery
+      ? [
+          category === 'all'
+            ? `${trimmedQuery} Deutschland`
+            : `${trimmedQuery} ${baseQueries[0]}`,
+        ]
+      : baseQueries.map((q) => (areaSelection || viewportBounds ? q : `${q} Deutschland`));
 
-    const request: google.maps.places.SearchByTextRequest & {
-      internalUsageAttributionIds?: string[];
-    } = {
-      textQuery,
-      fields: [...LIVE_PLACE_FIELDS],
-      maxResultCount: 20,
-      minRating: trimmedQuery ? 3.5 : 4.2,
-      language: lang,
-      region: 'DE',
-      internalUsageAttributionIds: GOOGLE_MAPS_ATTRIBUTION_IDS,
-    };
+    const settled = await Promise.allSettled(
+      queries.map((textQuery) => {
+        const request: google.maps.places.SearchByTextRequest & {
+          internalUsageAttributionIds?: string[];
+        } = {
+          textQuery,
+          fields: [...LIVE_PLACE_FIELDS],
+          maxResultCount: 20,
+          minRating: trimmedQuery ? 3.5 : 4.2,
+          language: lang,
+          region: 'DE',
+          internalUsageAttributionIds: GOOGLE_MAPS_ATTRIBUTION_IDS,
+        };
 
-    if (areaSelection?.type === 'radius') {
-      request.locationRestriction = circleToBounds(areaSelection.center, areaSelection.radiusKm);
-    } else if (areaSelection?.type === 'polygon' && areaSelection.points.length >= 3) {
-      request.locationRestriction = polygonToBounds(areaSelection.points);
-    } else if (viewportBounds) {
-      request.locationRestriction = clampToGermanyBounds(viewportBounds);
-    } else {
-      request.locationBias = GERMANY_BOUNDS_LITERAL;
+        if (areaSelection?.type === 'radius') {
+          request.locationRestriction = circleToBounds(areaSelection.center, areaSelection.radiusKm);
+        } else if (areaSelection?.type === 'polygon' && areaSelection.points.length >= 3) {
+          request.locationRestriction = polygonToBounds(areaSelection.points);
+        } else if (viewportBounds) {
+          request.locationRestriction = clampToGermanyBounds(viewportBounds);
+        } else {
+          request.locationBias = GERMANY_BOUNDS_LITERAL;
+        }
+
+        return Place.searchByText(request);
+      })
+    );
+
+    let firstError: unknown = null;
+    for (const item of settled) {
+      if (item.status === 'fulfilled') {
+        rawPlaces.push(...(item.value.places || []));
+      } else if (!firstError) {
+        firstError = item.reason;
+      }
     }
 
-    const res = await Place.searchByText(request);
-    rawPlaces = res.places || [];
+    if (rawPlaces.length === 0 && firstError) {
+      throw firstError;
+    }
   }
 
   const seen: Record<string, boolean> = {};
@@ -369,6 +412,7 @@ export async function searchLiveGooglePlaces({
     if (
       !trimmedQuery &&
       category !== 'unique_dining' &&
+      category !== 'wineries' &&
       p.primaryType &&
       EXCLUDED_GENERIC_TYPES.has(p.primaryType)
     ) {

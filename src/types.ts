@@ -2,16 +2,21 @@ export type CategoryId =
   | 'castles'
   | 'ruins'
   | 'lakes'
+  | 'old_towns'
   | 'scenic'
   | 'gorges'
-  | 'archery'
+  | 'caves_mines'
+  | 'wineries'
+  | 'unique_dining'
+  | 'theme_parks'
+  | 'tech_science'
   | 'exhibitions'
-  | 'gardens'
-  | 'wildlife'
-  | 'monasteries'
   | 'spas'
   | 'roadtrip'
-  | 'unique_dining';
+  | 'archery'
+  | 'wildlife'
+  | 'gardens'
+  | 'monasteries';
 
 export type RegionId =
   | 'all'

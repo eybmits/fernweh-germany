@@ -45,6 +45,16 @@ export const STATIC_CATEGORY_FALLBACKS: Record<CategoryId, string> = {
     'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Basteibr%C3%BCcke_morgens.jpg/1280px-Basteibr%C3%BCcke_morgens.jpg',
   gorges:
     'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/20230608_Partnachklamm_05.jpg/1280px-20230608_Partnachklamm_05.jpg',
+  caves_mines:
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/20230608_Partnachklamm_05.jpg/1280px-20230608_Partnachklamm_05.jpg',
+  old_towns:
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Heidelberg-2726936.jpg/1280px-Heidelberg-2726936.jpg',
+  wineries:
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Kloster_weltenburg_2.JPG/1280px-Kloster_weltenburg_2.JPG',
+  theme_parks:
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/Ro%C3%9Ffeldh%C3%B6henringstra%C3%9Fe.jpg/1280px-Ro%C3%9Ffeldh%C3%B6henringstra%C3%9Fe.jpg',
+  tech_science:
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/GasometerBlickCentrO.JPG/1280px-GasometerBlickCentrO.JPG',
   archery:
     'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/Eschau-Hobbach-Dammbach_im_Spessart_1.JPG/1280px-Eschau-Hobbach-Dammbach_im_Spessart_1.JPG',
   exhibitions:
@@ -75,6 +85,16 @@ export const STATIC_CATEGORY_THUMB_FALLBACKS: Record<CategoryId, string> = {
     'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Basteibr%C3%BCcke_morgens.jpg/500px-Basteibr%C3%BCcke_morgens.jpg',
   gorges:
     'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/20230608_Partnachklamm_05.jpg/500px-20230608_Partnachklamm_05.jpg',
+  caves_mines:
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/20230608_Partnachklamm_05.jpg/500px-20230608_Partnachklamm_05.jpg',
+  old_towns:
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Heidelberg-2726936.jpg/500px-Heidelberg-2726936.jpg',
+  wineries:
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Kloster_weltenburg_2.JPG/500px-Kloster_weltenburg_2.JPG',
+  theme_parks:
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/Ro%C3%9Ffeldh%C3%B6henringstra%C3%9Fe.jpg/500px-Ro%C3%9Ffeldh%C3%B6henringstra%C3%9Fe.jpg',
+  tech_science:
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/GasometerBlickCentrO.JPG/500px-GasometerBlickCentrO.JPG',
   archery:
     'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/Eschau-Hobbach-Dammbach_im_Spessart_1.JPG/500px-Eschau-Hobbach-Dammbach_im_Spessart_1.JPG',
   exhibitions:

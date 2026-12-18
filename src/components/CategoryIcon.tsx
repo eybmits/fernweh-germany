@@ -1,10 +1,13 @@
 import {
   Bath,
+  Building2,
   Castle,
   Church,
   Compass,
+  Cpu,
   Droplets,
   Flame,
+  Gem,
   Landmark,
   Mountain,
   PawPrint,
@@ -12,6 +15,8 @@ import {
   Target,
   Trees,
   Waves,
+  Wine,
+  Zap,
 } from 'lucide-react';
 import type { CategoryId } from '../types';
 
@@ -28,10 +33,20 @@ export function CategoryIcon({ category, className = 'h-3.5 w-3.5' }: CategoryIc
       return <Landmark className={className} />;
     case 'lakes':
       return <Waves className={className} />;
+    case 'old_towns':
+      return <Building2 className={className} />;
     case 'scenic':
       return <Mountain className={className} />;
     case 'gorges':
       return <Droplets className={className} />;
+    case 'caves_mines':
+      return <Gem className={className} />;
+    case 'wineries':
+      return <Wine className={className} />;
+    case 'theme_parks':
+      return <Zap className={className} />;
+    case 'tech_science':
+      return <Cpu className={className} />;
     case 'archery':
       return <Target className={className} />;
     case 'exhibitions':
