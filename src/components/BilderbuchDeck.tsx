@@ -5,6 +5,7 @@ import {
   ChevronRight,
   ExternalLink,
   Heart,
+  Images,
   RotateCcw,
   Star,
   X,
@@ -13,11 +14,14 @@ import type { AreaSelection, CategoryId, RankedSpot } from '../types';
 import { CATEGORIES } from '../data/presets';
 import { formatReviewCount } from '../utils/ranking';
 import {
+  getCardThumbUrl,
   getInstantBilderbuchPhotos,
   preloadImageUrl,
   preloadSpotGalleries,
   resolveSpotGallery,
   STATIC_CATEGORY_FALLBACKS,
+  STATIC_CATEGORY_THUMB_FALLBACKS,
+  toFastThumbUrl,
   type ResolvedGallery,
 } from '../utils/photos';
 
@@ -76,18 +80,20 @@ export function BilderbuchDeck({
   }, [currentIndex]);
 
   const currentSpot = spots[currentIndex] || null;
+  const prevSpot = spots.length > 1 ? spots[(currentIndex - 1 + spots.length) % spots.length] : null;
+  const nextSpot = spots.length > 1 ? spots[(currentIndex + 1) % spots.length] : null;
 
-  // Instant photo + preload next 4 spots
+  // Instant photo + preload next 3 and previous spot
   useEffect(() => {
     if (!isOpen || spots.length === 0) return;
     let active = true;
 
     const upcoming = [
       spots[currentIndex],
-      spots[currentIndex + 1],
-      spots[currentIndex + 2],
-      spots[currentIndex + 3],
-      spots[currentIndex - 1],
+      spots[(currentIndex + 1) % spots.length],
+      spots[(currentIndex + 2) % spots.length],
+      spots[(currentIndex + 3) % spots.length],
+      spots[(currentIndex - 1 + spots.length) % spots.length],
     ].filter((s): s is RankedSpot => Boolean(s));
 
     preloadSpotGalleries(upcoming);
@@ -115,7 +121,7 @@ export function BilderbuchDeck({
   const safePhotoIdx = Math.min(photoIndex, Math.max(0, currentPhotos.length - 1));
   const activePhotoUrl = currentPhotos[safePhotoIdx];
 
-  // Preload remaining angles of current spot so tapping feels instantaneous
+  // Preload all angles of the active location so thumbnail taps feel instantaneous
   useEffect(() => {
     if (!isOpen || currentPhotos.length <= 1) return;
     currentPhotos.forEach((u) => preloadImageUrl(u));
@@ -209,7 +215,7 @@ export function BilderbuchDeck({
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isDragging || !dragStartRef.current) return;
     const dx = e.clientX - dragStartRef.current.x;
-    const dy = (e.clientY - dragStartRef.current.y) * 0.2;
+    const dy = (e.clientY - dragStartRef.current.y) * 0.18;
     if (Math.abs(dx) > 8) dragStartRef.current.moved = true;
     setDragOffset({ x: dx, y: dy });
   };
@@ -246,9 +252,9 @@ export function BilderbuchDeck({
   const cat = CATEGORIES[currentSpot.category];
   const isSaved = savedIds.has(currentSpot.id);
   const translateX = flyOutDir === 'right' ? 680 : flyOutDir === 'left' ? -680 : dragOffset.x;
-  const translateY = flyOutDir ? -35 : dragOffset.y;
+  const translateY = flyOutDir ? -30 : dragOffset.y;
   const rotationDeg =
-    flyOutDir === 'right' ? 12 : flyOutDir === 'left' ? -12 : dragOffset.x * 0.03;
+    flyOutDir === 'right' ? 10 : flyOutDir === 'left' ? -10 : dragOffset.x * 0.025;
   const saveOpacity =
     flyOutDir === 'right' ? 1 : Math.max(0, Math.min(1, (dragOffset.x - 24) / 80));
   const skipOpacity =
@@ -263,17 +269,24 @@ export function BilderbuchDeck({
   const scopeLabel =
     activeCategory !== 'all' ? `${areaLabel} · ${CATEGORIES[activeCategory].shortLabel}` : areaLabel;
 
+  const prevThumb = prevSpot
+    ? getCardThumbUrl(prevSpot) || STATIC_CATEGORY_THUMB_FALLBACKS[prevSpot.category]
+    : null;
+  const nextThumb = nextSpot
+    ? getCardThumbUrl(nextSpot) || STATIC_CATEGORY_THUMB_FALLBACKS[nextSpot.category]
+    : null;
+
   return (
     <div className="fixed inset-0 z-[1300] flex flex-col overflow-hidden bg-[#090A0D] text-white select-none">
-      {/* Subtle Ambient Photo Glow */}
+      {/* Soft Ambient Color Halo from Current Photograph */}
       {activePhotoUrl && (
         <div
-          className="pointer-events-none absolute inset-0 scale-110 bg-cover bg-center opacity-20 blur-3xl transition-all duration-500"
+          className="pointer-events-none absolute inset-0 scale-110 bg-cover bg-center opacity-22 blur-3xl transition-all duration-500"
           style={{ backgroundImage: `url(${activePhotoUrl})` }}
         />
       )}
 
-      {/* Minimal Top Bar */}
+      {/* Minimal Glass Top Bar */}
       <header className="relative z-20 flex h-14 shrink-0 items-center justify-between px-4 sm:px-6">
         <button
           type="button"
@@ -285,7 +298,7 @@ export function BilderbuchDeck({
         </button>
 
         <div className="flex items-center gap-3">
-          <div className="text-xs font-medium text-white/70 tabular-nums">
+          <div className="text-xs font-medium text-white/75 tabular-nums">
             {scopeLabel} · {(currentIndex + 1).toLocaleString()} / {spots.length.toLocaleString()}
           </div>
           {onSortModeChange && (
@@ -329,17 +342,39 @@ export function BilderbuchDeck({
         </button>
       </header>
 
-      {/* Full-Bleed Visual Stage */}
-      <div className="relative z-10 flex min-h-0 flex-1 items-center justify-center px-3 py-1.5 sm:px-14">
-        <button
-          type="button"
-          onClick={() => stepPlace(-1)}
-          aria-label="Previous"
-          className="absolute left-3 z-20 hidden h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-md transition hover:bg-white hover:text-[#171715] sm:flex"
-        >
-          <ChevronLeft className="h-5 w-5" />
-        </button>
+      {/* Main Gallery Stage: Previous Peek | Active Hero Card | Next Place Peek */}
+      <div className="relative z-10 flex min-h-0 flex-1 items-center justify-center gap-4 px-3 py-1 sm:px-5 lg:gap-5 lg:px-6">
+        {/* Left Peeking Preview of PREVIOUS Place (Desktop) */}
+        {prevSpot && prevThumb && (
+          <button
+            type="button"
+            onClick={() => stepPlace(-1)}
+            aria-label={`Previous place: ${prevSpot.name}`}
+            className="group relative hidden h-[76%] w-28 shrink-0 overflow-hidden rounded-2xl bg-white/5 ring-1 ring-white/10 transition duration-300 hover:w-32 hover:ring-white/30 lg:block xl:w-36 xl:hover:w-40"
+          >
+            <img
+              src={prevThumb}
+              alt={prevSpot.name}
+              className="h-full w-full object-cover opacity-45 transition duration-300 group-hover:scale-105 group-hover:opacity-75"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/30" />
+            <div className="absolute inset-x-3 top-1/2 flex -translate-y-1/2 justify-center">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md transition group-hover:bg-white group-hover:text-[#0B0D12]">
+                <ChevronLeft className="h-4.5 w-4.5" />
+              </span>
+            </div>
+            <div className="absolute right-3 bottom-3.5 left-3 text-left">
+              <div className="text-[10px] font-medium tracking-[0.04em] text-white/60 uppercase">
+                Previous
+              </div>
+              <div className="mt-0.5 line-clamp-2 text-xs font-semibold text-white/90">
+                {prevSpot.name}
+              </div>
+            </div>
+          </button>
+        )}
 
+        {/* Active Full-Bleed Location Card */}
         <div
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -353,7 +388,7 @@ export function BilderbuchDeck({
             opacity: flyOutDir ? 0.2 : 1,
             touchAction: 'none',
           }}
-          className="relative h-full w-full max-w-5xl cursor-grab overflow-hidden rounded-2xl bg-[#1A1A18] shadow-2xl active:cursor-grabbing"
+          className="group/card relative h-full max-h-[820px] w-full max-w-[1100px] cursor-grab overflow-hidden rounded-[24px] bg-[#13151B] shadow-[0_24px_70px_rgba(0,0,0,0.65)] ring-1 ring-white/12 active:cursor-grabbing"
         >
           {activePhotoUrl && (
             <img
@@ -364,39 +399,79 @@ export function BilderbuchDeck({
               decoding="async"
               onLoad={() => setPhotoReady(true)}
               onError={() => setBrokenUrls((prev) => new Set(prev).add(activePhotoUrl))}
-              className={`h-full w-full object-cover transition-opacity duration-200 ${
+              className={`h-full w-full object-cover transition-opacity duration-250 ${
                 photoReady ? 'opacity-100' : 'opacity-85'
               }`}
             />
           )}
 
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/82 via-transparent to-black/28" />
+          {/* Crisp Top & Bottom Legibility Vignettes (Leaves Center 70% Pure Photo!) */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/45 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-black/88 via-black/38 to-transparent" />
 
-          {/* Multi-photo Story Bars */}
+          {/* Top Bar inside Photo: Progress Bars + Crisp "Photo X of N" Pill */}
           {currentPhotos.length > 1 && (
-            <div className="absolute top-3 right-4 left-4 z-20 flex gap-1.5">
-              {currentPhotos.map((u, idx) => (
-                <button
-                  key={`${u}-${idx}`}
-                  type="button"
-                  aria-label={`Photo ${idx + 1}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setPhotoIndex(idx);
-                  }}
-                  className={`h-1 flex-1 rounded-full transition ${
-                    idx === safePhotoIdx ? 'bg-white' : 'bg-white/35 hover:bg-white/60'
-                  }`}
-                />
-              ))}
+            <div className="absolute top-3.5 right-4 left-4 z-20 flex flex-col gap-2">
+              <div className="flex gap-1.5">
+                {currentPhotos.map((u, idx) => (
+                  <button
+                    key={`${u}-${idx}`}
+                    type="button"
+                    aria-label={`Photo ${idx + 1} of ${currentPhotos.length}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setPhotoIndex(idx);
+                    }}
+                    className={`h-1 flex-1 rounded-full transition ${
+                      idx === safePhotoIdx ? 'bg-white shadow-xs' : 'bg-white/30 hover:bg-white/60'
+                    }`}
+                  />
+                ))}
+              </div>
+              <div className="flex justify-end">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-black/48 px-2.5 py-1 text-[11px] font-medium text-white/90 tabular-nums backdrop-blur-md">
+                  <Images className="h-3 w-3 text-white/80" />
+                  <span>
+                    Photo {safePhotoIdx + 1} / {currentPhotos.length}
+                  </span>
+                </span>
+              </div>
             </div>
+          )}
+
+          {/* Subtle In-Photo Angle Switcher Arrows (Clearly for THIS Location's Photos!) */}
+          {currentPhotos.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  cycleSubPhoto(-1);
+                }}
+                aria-label="Previous photo of this place"
+                className="absolute top-1/2 left-3.5 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white/90 opacity-85 backdrop-blur-md transition hover:bg-white hover:text-[#0B0D12] sm:opacity-0 sm:group-hover/card:opacity-100"
+              >
+                <ChevronLeft className="h-4.5 w-4.5" />
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  cycleSubPhoto(1);
+                }}
+                aria-label="Next photo of this place"
+                className="absolute top-1/2 right-3.5 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white/90 opacity-85 backdrop-blur-md transition hover:bg-white hover:text-[#0B0D12] sm:opacity-0 sm:group-hover/card:opacity-100"
+              >
+                <ChevronRight className="h-4.5 w-4.5" />
+              </button>
+            </>
           )}
 
           {/* Swipe Stamps */}
           {saveOpacity > 0.05 && (
             <div
               style={{ opacity: saveOpacity }}
-              className="pointer-events-none absolute top-10 left-8 z-20 -rotate-6 rounded-full border-2 border-white bg-[#0B0D12]/90 px-4 py-1.5 text-xs font-semibold tracking-[0.12em] uppercase"
+              className="pointer-events-none absolute top-14 left-8 z-20 -rotate-6 rounded-full border-2 border-white bg-[#0B0D12]/90 px-4 py-1.5 text-xs font-semibold tracking-[0.12em] uppercase"
             >
               Save
             </div>
@@ -404,25 +479,31 @@ export function BilderbuchDeck({
           {skipOpacity > 0.05 && (
             <div
               style={{ opacity: skipOpacity }}
-              className="pointer-events-none absolute top-10 right-8 z-20 rotate-6 rounded-full border-2 border-white/65 bg-black/75 px-4 py-1.5 text-xs font-semibold tracking-[0.12em] uppercase"
+              className="pointer-events-none absolute top-14 right-8 z-20 rotate-6 rounded-full border-2 border-white/65 bg-black/75 px-4 py-1.5 text-xs font-semibold tracking-[0.12em] uppercase"
             >
               Skip
             </div>
           )}
 
-          {/* Clean Minimal Caption */}
-          <div className="absolute right-0 bottom-0 left-0 z-10 flex items-end justify-between gap-4 p-5 sm:p-8">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 text-xs font-medium text-white/80 tabular-nums">
-                <span>{cat.shortLabel}</span>
-                <span>·</span>
+          {/* Bottom Overlay: Clean Location Title + Interactive Multi-Photo Filmstrip + Google Maps */}
+          <div className="absolute right-0 bottom-0 left-0 z-20 flex flex-col gap-3.5 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-7">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-white/85 tabular-nums">
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: cat.color }}
+                  />
+                  <span>{cat.shortLabel}</span>
+                </span>
+                <span className="text-white/45">·</span>
                 <span>{currentSpot.city}</span>
                 {currentSpot.rating > 0 && (
                   <>
-                    <span>·</span>
+                    <span className="text-white/45">·</span>
                     <span className="inline-flex items-center gap-1 text-white">
                       <Star className="h-3 w-3 fill-[#F59E0B] text-[#F59E0B]" />
-                      {currentSpot.rating.toFixed(1)}
+                      <span>{currentSpot.rating.toFixed(1)}</span>
                       {currentSpot.reviewCount > 0 && (
                         <span className="text-white/65">
                           ({formatReviewCount(currentSpot.reviewCount)})
@@ -433,41 +514,103 @@ export function BilderbuchDeck({
                 )}
               </div>
 
-              <h2 className="mt-1.5 text-3xl leading-[1.05] font-semibold tracking-[-0.03em] text-white sm:text-[44px]">
+              <h2 className="mt-1.5 text-2xl leading-[1.08] font-semibold tracking-[-0.03em] text-white sm:text-[38px]">
                 {currentSpot.name}
               </h2>
+
+              {currentSpot.subtitle && (
+                <p className="mt-1 line-clamp-1 max-w-xl text-xs text-white/70 sm:text-[13px]">
+                  {currentSpot.subtitle}
+                </p>
+              )}
             </div>
 
-            <a
-              href={currentSpot.googleMapsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/15 px-4 py-2 text-xs font-medium text-white backdrop-blur-md transition hover:bg-white hover:text-[#0B0D12]"
-            >
-              <span>Google Maps</span>
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
+            {/* Right Cluster: Clickable Angle Filmstrip + Google Maps Pill */}
+            <div className="flex shrink-0 flex-wrap items-center gap-2.5 sm:flex-col sm:items-end">
+              {currentPhotos.length > 1 && (
+                <div className="flex items-center gap-1.5 rounded-2xl bg-black/45 p-1.5 backdrop-blur-md ring-1 ring-white/15">
+                  {currentPhotos.map((u, idx) => {
+                    const active = idx === safePhotoIdx;
+                    return (
+                      <button
+                        key={`thumb-${u}-${idx}`}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPhotoIndex(idx);
+                        }}
+                        aria-label={`View photo ${idx + 1}`}
+                        className={`relative h-9 w-12 overflow-hidden rounded-lg transition sm:h-10 sm:w-14 ${
+                          active
+                            ? 'ring-2 ring-white brightness-105'
+                            : 'opacity-65 hover:opacity-100'
+                        }`}
+                      >
+                        <img
+                          src={toFastThumbUrl(u)}
+                          alt=""
+                          loading="lazy"
+                          className="h-full w-full object-cover"
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              <a
+                href={currentSpot.googleMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/15 px-4 py-2 text-xs font-medium text-white backdrop-blur-md transition hover:bg-white hover:text-[#0B0D12]"
+              >
+                <span>Google Maps</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </div>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => stepPlace(1)}
-          aria-label="Next"
-          className="absolute right-3 z-20 hidden h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-md transition hover:bg-white hover:text-[#171715] sm:flex"
-        >
-          <ChevronRight className="h-5 w-5" />
-        </button>
+        {/* Right Peeking Preview of NEXT Place (Desktop) */}
+        {nextSpot && nextThumb && (
+          <button
+            type="button"
+            onClick={() => stepPlace(1)}
+            aria-label={`Next place: ${nextSpot.name}`}
+            className="group relative hidden h-[76%] w-28 shrink-0 overflow-hidden rounded-2xl bg-white/5 ring-1 ring-white/10 transition duration-300 hover:w-32 hover:ring-white/30 lg:block xl:w-36 xl:hover:w-40"
+          >
+            <img
+              src={nextThumb}
+              alt={nextSpot.name}
+              className="h-full w-full object-cover opacity-50 transition duration-300 group-hover:scale-105 group-hover:opacity-80"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/30" />
+            <div className="absolute inset-x-3 top-1/2 flex -translate-y-1/2 justify-center">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md transition group-hover:bg-white group-hover:text-[#0B0D12]">
+                <ChevronRight className="h-4.5 w-4.5" />
+              </span>
+            </div>
+            <div className="absolute right-3 bottom-3.5 left-3 text-left">
+              <div className="text-[10px] font-medium tracking-[0.04em] text-white/60 uppercase">
+                Next place
+              </div>
+              <div className="mt-0.5 line-clamp-2 text-xs font-semibold text-white/90">
+                {nextSpot.name}
+              </div>
+            </div>
+          </button>
+        )}
       </div>
 
-      {/* Minimal Bottom Controls */}
-      <footer className="relative z-20 flex shrink-0 items-center justify-center gap-3 px-4 py-3.5">
+      {/* Clean Bottom Action Bar: Undo · Skip · Save · Next Place */}
+      <footer className="relative z-20 flex shrink-0 items-center justify-center gap-2.5 px-4 py-3.5">
         <button
           type="button"
           onClick={handleUndo}
           disabled={history.length === 0}
           aria-label="Undo"
+          title="Undo (Z)"
           className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white/80 transition hover:bg-white/20 disabled:opacity-25"
         >
           <RotateCcw className="h-4 w-4" />
@@ -476,7 +619,7 @@ export function BilderbuchDeck({
         <button
           type="button"
           onClick={() => commitSwipe('skip')}
-          className="inline-flex h-11 items-center gap-2 rounded-full bg-white/12 px-6 text-xs font-semibold text-white transition hover:bg-white/22 active:scale-95"
+          className="inline-flex h-10.5 items-center gap-2 rounded-full bg-white/12 px-5 text-xs font-semibold text-white transition hover:bg-white/22 active:scale-95"
         >
           <X className="h-4 w-4" />
           <span>Skip</span>
@@ -485,7 +628,7 @@ export function BilderbuchDeck({
         <button
           type="button"
           onClick={() => commitSwipe('save')}
-          className={`inline-flex h-11 items-center gap-2 rounded-full px-6 text-xs font-semibold transition active:scale-95 ${
+          className={`inline-flex h-10.5 items-center gap-2 rounded-full px-6 text-xs font-semibold transition active:scale-95 ${
             isSaved
               ? 'bg-white/20 text-white ring-1 ring-white/50'
               : 'bg-white text-[#0B0D12] hover:bg-white/90'
@@ -494,6 +637,21 @@ export function BilderbuchDeck({
           <Heart className={`h-4 w-4 ${isSaved ? 'fill-white' : 'fill-[#0B0D12]'}`} />
           <span>{isSaved ? 'Saved' : 'Save'}</span>
         </button>
+
+        {spots.length > 1 && (
+          <button
+            type="button"
+            onClick={() => stepPlace(1)}
+            className="inline-flex h-10.5 items-center gap-1.5 rounded-full bg-white/12 px-4 text-xs font-medium text-white/90 transition hover:bg-white/22 active:scale-95 lg:hidden"
+          >
+            <span>Next</span>
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        )}
+
+        <span className="ml-3 hidden text-[11px] text-white/40 xl:inline">
+          ← → switch place · Space switch photo
+        </span>
       </footer>
     </div>
   );

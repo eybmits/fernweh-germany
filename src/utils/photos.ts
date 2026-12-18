@@ -40,11 +40,11 @@ export const STATIC_CATEGORY_FALLBACKS: Record<CategoryId, string> = {
   ruins:
     'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Heidelberg-2726936.jpg/1280px-Heidelberg-2726936.jpg',
   lakes:
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/K%C3%B6nigssee_H%C3%BCtte.JPG/1280px-K%C3%B6nigssee_H%C3%BCtte.JPG',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/St._Bartholom%C3%A4_%28K%C3%B6nigssee%29.jpg/1280px-St._Bartholom%C3%A4_%28K%C3%B6nigssee%29.jpg',
   scenic:
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Elbe_in_Saxon_Switzerland.jpg/1280px-Elbe_in_Saxon_Switzerland.jpg',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Basteibr%C3%BCcke_morgens.jpg/1280px-Basteibr%C3%BCcke_morgens.jpg',
   gorges:
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Partnachklamm_2014a.JPG/1280px-Partnachklamm_2014a.JPG',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/20230608_Partnachklamm_05.jpg/1280px-20230608_Partnachklamm_05.jpg',
   archery:
     'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/Eschau-Hobbach-Dammbach_im_Spessart_1.JPG/1280px-Eschau-Hobbach-Dammbach_im_Spessart_1.JPG',
   exhibitions:
@@ -70,11 +70,11 @@ export const STATIC_CATEGORY_THUMB_FALLBACKS: Record<CategoryId, string> = {
   ruins:
     'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Heidelberg-2726936.jpg/500px-Heidelberg-2726936.jpg',
   lakes:
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/K%C3%B6nigssee_H%C3%BCtte.JPG/500px-K%C3%B6nigssee_H%C3%BCtte.JPG',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/St._Bartholom%C3%A4_%28K%C3%B6nigssee%29.jpg/500px-St._Bartholom%C3%A4_%28K%C3%B6nigssee%29.jpg',
   scenic:
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Elbe_in_Saxon_Switzerland.jpg/500px-Elbe_in_Saxon_Switzerland.jpg',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Basteibr%C3%BCcke_morgens.jpg/500px-Basteibr%C3%BCcke_morgens.jpg',
   gorges:
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Partnachklamm_2014a.JPG/500px-Partnachklamm_2014a.JPG',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/20230608_Partnachklamm_05.jpg/500px-20230608_Partnachklamm_05.jpg',
   archery:
     'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/Eschau-Hobbach-Dammbach_im_Spessart_1.JPG/500px-Eschau-Hobbach-Dammbach_im_Spessart_1.JPG',
   exhibitions:
