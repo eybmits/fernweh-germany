@@ -8,12 +8,11 @@ import {
   Images,
   RotateCcw,
   Star,
-  TrendingUp,
   X,
 } from 'lucide-react';
 import type { AreaSelection, CategoryId, RankedSpot } from '../types';
 import { CATEGORIES } from '../data/presets';
-import { formatAnnualReaders, formatReviewCount } from '../utils/ranking';
+import { formatReviewCount } from '../utils/ranking';
 import {
   getCardThumbUrl,
   getInstantBilderbuchPhotos,
@@ -131,6 +130,7 @@ export function BilderbuchDeck({
 
   const safePhotoIdx = Math.min(photoIndex, Math.max(0, currentPhotos.length - 1));
   const activePhotoUrl = currentPhotos[safePhotoIdx];
+  const activeAttribution = currentSpot?.photoAttributions?.[safePhotoIdx] || null;
 
   // Preload all angles of the active location so thumbnail taps feel instantaneous
   useEffect(() => {
@@ -509,7 +509,7 @@ export function BilderbuchDeck({
                 </span>
                 <span className="text-white/45">·</span>
                 <span>{formatCityDisplay(currentSpot.city, lang)}</span>
-                {currentSpot.rating > 0 ? (
+                {currentSpot.rating > 0 && (
                   <>
                     <span className="text-white/45">·</span>
                     <span className="inline-flex items-center gap-1 text-white">
@@ -522,26 +522,35 @@ export function BilderbuchDeck({
                       )}
                     </span>
                   </>
-                ) : currentSpot.wikiViews && currentSpot.wikiViews > 0 ? (
-                  <>
-                    <span className="text-white/45">·</span>
-                    <span className="inline-flex items-center gap-1 text-white/90">
-                      <TrendingUp className="h-3 w-3 text-white/75" />
-                      <span>{t.readersLabel(formatAnnualReaders(currentSpot.wikiViews, lang))}</span>
-                    </span>
-                  </>
-                ) : null}
+                )}
               </div>
 
               <h2 className="mt-1.5 text-2xl leading-[1.08] font-semibold tracking-[-0.03em] text-white sm:text-[38px]">
                 {currentSpot.name}
               </h2>
 
-              {currentSpot.subtitle && (
-                <p className="mt-1 line-clamp-1 max-w-xl text-xs text-white/70 sm:text-[13px]">
-                  {currentSpot.subtitle}
-                </p>
-              )}
+              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-white/70 sm:text-[13px]">
+                {currentSpot.subtitle && (
+                  <p className="line-clamp-1 max-w-xl">{currentSpot.subtitle}</p>
+                )}
+                {activeAttribution && (
+                  <span className="text-[11px] text-white/55">
+                    {activeAttribution.uri ? (
+                      <a
+                        href={activeAttribution.uri}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="hover:text-white hover:underline"
+                      >
+                        {t.photoCredit(activeAttribution.displayName)}
+                      </a>
+                    ) : (
+                      t.photoCredit(activeAttribution.displayName)
+                    )}
+                  </span>
+                )}
+              </div>
             </div>
 
             {/* Right Cluster: Clickable Angle Filmstrip + Google Maps Pill */}

@@ -80,6 +80,11 @@ export interface ReviewSnippet {
   relativeTime?: string;
 }
 
+export interface PhotoAttribution {
+  displayName: string;
+  uri: string | null;
+}
+
 export interface Spot {
   id: string;
   googlePlaceId?: string;
@@ -108,6 +113,7 @@ export interface Spot {
   photoUrl?: string;
   thumbUrl?: string;
   photoUrls?: string[];
+  photoAttributions?: Array<PhotoAttribution | null>;
   wikipediaTag?: string;
   reviews: ReviewSnippet[];
   openNow?: boolean;

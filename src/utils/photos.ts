@@ -286,11 +286,18 @@ export async function resolveSpotGallery(spot: Spot): Promise<ResolvedGallery> {
   loadPersistedCache();
 
   // 1. Live Google Places photos always take top priority
-  if (spot.source === 'google_live' && spot.photoUrls && spot.photoUrls.length > 0) {
-    return { photos: spot.photoUrls, attribution: 'Google Maps' };
-  }
-  if (spot.source === 'google_live' && spot.photoUrl) {
-    return { photos: [spot.photoUrl], attribution: 'Google Maps' };
+  if (spot.source === 'google_live') {
+    if (spot.photoUrls && spot.photoUrls.length > 0) {
+      return { photos: spot.photoUrls, attribution: 'Google Maps' };
+    }
+    if (spot.photoUrl) {
+      return { photos: [spot.photoUrl], attribution: 'Google Maps' };
+    }
+    return {
+      photos: [STATIC_CATEGORY_FALLBACKS[spot.category]],
+      attribution: 'Wikimedia Commons',
+      isFallback: true,
+    };
   }
 
   // 2. Pre-curated multi-photo HD gallery -> instant return, zero API calls!

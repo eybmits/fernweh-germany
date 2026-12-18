@@ -70,8 +70,7 @@ export interface Translations {
       { title: string; chip: string },
     ];
     exploreMap: string;
-    bilderbuch: string;
-    photographedPlaces: (count: string) => string;
+    liveRatingsBadge: string;
     demoRegion: string;
     saved: string;
     save: string;
@@ -87,22 +86,27 @@ export interface Translations {
     placesCount: (count: string) => string;
     consensus: string;
     stars: string;
-    rated: string;
     rankingInfoAria: string;
     rankingTitle: string;
     rankingConsensusTitle: string;
     rankingConsensusBody: string;
     rankingStarsTitle: string;
     rankingStarsBody: string;
-    rankingReadersTitle: string;
-    rankingReadersBody: string;
+    rankingLiveBody: string;
     noMatches: string;
     reset: string;
-    annualReadersTooltip: (count: string) => string;
-    langsSuffix: (count: number) => string;
     save: string;
     unsave: string;
-    showMore: (visible: string, total: string) => string;
+    retry: string;
+    searchError: string;
+    changeKey: string;
+    connectKeyTitle: string;
+    connectKeyDesc: string;
+    connectKeySteps: readonly string[];
+    getDemoKey: string;
+    demoKeyDisclaimer: string;
+    keyPlaceholder: string;
+    connect: string;
   };
   map: {
     radius: string;
@@ -121,6 +125,9 @@ export interface Translations {
     popupSaved: string;
     popupSave: string;
     popupPhotos: string;
+    searchThisArea: string;
+    searchingLive: string;
+    apiKeyError: string;
   };
   bilderbuch: {
     map: string;
@@ -137,7 +144,7 @@ export interface Translations {
     nextPhotoAria: string;
     saveStamp: string;
     skipStamp: string;
-    readersLabel: (formatted: string) => string;
+    photoCredit: (name: string) => string;
     undo: string;
     undoTitle: string;
     skip: string;
@@ -162,18 +169,17 @@ export interface Translations {
 
 export const TRANSLATIONS: Record<Lang, Translations> = {
   de: {
-    docTitle: 'fernweh — Deutschlands 10.000 beste Orte',
+    docTitle: 'fernweh — Deutschlands beste Orte',
     start: {
       openMap: 'Karte öffnen',
-      headline: 'Deutschlands 10.000 beste Orte.',
+      headline: 'Deutschlands beste Orte.',
       steps: [
         { title: 'Ganz Deutschland auf einer Karte', chip: 'Deutschlandkarte' },
         { title: 'Radius setzen oder Gebiet zeichnen', chip: 'Radius & Gebiet' },
         { title: 'Im Bilderbuch entdecken & merken', chip: 'Bilderbuch' },
       ],
       exploreMap: 'Karte entdecken',
-      bilderbuch: 'Bilderbuch',
-      photographedPlaces: (count) => `${count} fotografierte Orte`,
+      liveRatingsBadge: 'Live Google-Bewertungen in ganz Deutschland',
       demoRegion: 'Bayerische Alpen',
       saved: 'Gemerkt',
       save: 'Merken',
@@ -189,24 +195,35 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       placesCount: (count) => `${count} Orte`,
       consensus: 'Konsens',
       stars: 'Sterne',
-      rated: 'Bewertet',
       rankingInfoAria: 'Wie das Ranking funktioniert',
       rankingTitle: 'Ranking',
       rankingConsensusTitle: 'Konsens:',
       rankingConsensusBody:
-        'Bayesianische Sterne × log(Bewertungen) — hohe Sterne mit breiter Zustimmung führen.',
+        'Bayesianische Sterne × log(Bewertungen) — hohe Google-Sterne mit breiter Zustimmung führen.',
       rankingStarsTitle: 'Sterne:',
-      rankingStarsBody: 'Reine Sterne-Sortierung (ab 4,9★) für ruhigere Geheimtipps.',
-      rankingReadersTitle: '↗ /J.:',
-      rankingReadersBody:
-        'Echte jährliche Wikipedia-Aufrufe über alle 10.000 Orte in Deutschland.',
-      noMatches: 'Keine Orte für diesen Filter',
+      rankingStarsBody: 'Reine Google-Sterne-Sortierung (ab 4,9★) für ruhigere Geheimtipps.',
+      rankingLiveBody:
+        'Alle Orte werden live über die Google Places API (New) geladen — jeder angezeigte Ort hat eine echte Google ★-Bewertung.',
+      noMatches: 'Keine bewerteten Orte in diesem Bereich gefunden',
       reset: 'Zurücksetzen',
-      annualReadersTooltip: (count) => `${count} jährliche Wikipedia-Aufrufe`,
-      langsSuffix: (count) => `${count} Spr.`,
       save: 'Merken',
       unsave: 'Entfernen',
-      showMore: (visible, total) => `Mehr anzeigen (${visible} von ${total})`,
+      retry: 'Erneut versuchen',
+      searchError: 'Orte konnten gerade nicht geladen werden.',
+      changeKey: 'API-Key',
+      connectKeyTitle: 'Google Maps API-Schlüssel verbinden',
+      connectKeyDesc:
+        'Für echte Live-Google-★-Bewertungen und Fotos aller Orte in Deutschland benötigt die Karte deinen Google Maps API-Schlüssel (oder einen kostenlosen Maps Demo Key).',
+      connectKeySteps: [
+        'Kostenlosen Maps Demo Key öffnen (keine Kreditkarte nötig)',
+        'Mit Google-Konto anmelden & Bedingungen bestätigen',
+        'Schlüssel kopieren und hier einfügen (nur für diese Sitzung gespeichert)',
+      ],
+      getDemoKey: 'Kostenlosen Maps Demo Key holen',
+      demoKeyDisclaimer:
+        'Der Maps Demo Key hat ein tägliches Limit und ist für Prototyping gedacht. Für den Produktivbetrieb nutze einen eingeschränkten Google Cloud API-Schlüssel mit aktivierter Maps JavaScript API & Places API (New).',
+      keyPlaceholder: 'AIza… Google Maps API-Schlüssel einfügen',
+      connect: 'Verbinden',
     },
     map: {
       radius: 'Radius',
@@ -222,9 +239,12 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       placesCount: (count) => `${count} Orte`,
       bilderbuchCount: (count) => `Bilderbuch (${count})`,
       clearArea: 'Gebiet entfernen',
-      popupSaved: '♥ Gemerkt',
-      popupSave: '♡ Merken',
+      popupSaved: 'Gemerkt',
+      popupSave: 'Merken',
       popupPhotos: 'Fotos',
+      searchThisArea: 'Diesen Bereich suchen',
+      searchingLive: 'Lade Google-Bewertungen…',
+      apiKeyError: 'Google Maps API-Schlüssel ungültig oder Places API (New) nicht aktiviert.',
     },
     bilderbuch: {
       map: 'Karte',
@@ -241,7 +261,7 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       nextPhotoAria: 'Nächstes Foto dieses Ortes',
       saveStamp: 'Gemerkt',
       skipStamp: 'Weiter',
-      readersLabel: (formatted) => `${formatted} Aufrufe`,
+      photoCredit: (name) => `Foto: ${name}`,
       undo: 'Rückgängig',
       undoTitle: 'Rückgängig (Z)',
       skip: 'Weiter',
@@ -265,18 +285,17 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     },
   },
   en: {
-    docTitle: "fernweh — Germany's 10,000 Best Places",
+    docTitle: "fernweh — Germany's Best Places",
     start: {
       openMap: 'Open map',
-      headline: "Germany's 10,000 best places.",
+      headline: "Germany's best places.",
       steps: [
         { title: 'All of Germany on one map', chip: 'Full map' },
         { title: 'Set a radius or draw an area', chip: 'Radius & draw' },
         { title: 'Explore in Bilderbuch & save', chip: 'Bilderbuch' },
       ],
       exploreMap: 'Explore map',
-      bilderbuch: 'Bilderbuch',
-      photographedPlaces: (count) => `${count} photographed places`,
+      liveRatingsBadge: 'Live Google ratings across Germany',
       demoRegion: 'Bavarian Alps',
       saved: 'Saved',
       save: 'Save',
@@ -292,23 +311,35 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       placesCount: (count) => `${count} places`,
       consensus: 'Consensus',
       stars: 'Stars',
-      rated: 'Rated',
       rankingInfoAria: 'How ranking works',
       rankingTitle: 'Ranking',
       rankingConsensusTitle: 'Consensus:',
       rankingConsensusBody:
-        'Bayesian star score × log(reviews) — rewards high stars backed by broad agreement.',
+        'Bayesian star score × log(reviews) — rewards high Google stars backed by broad agreement.',
       rankingStarsTitle: 'Stars:',
-      rankingStarsBody: 'Pure star order (4.9★ down) for quieter gems.',
-      rankingReadersTitle: '↗ /yr:',
-      rankingReadersBody: 'Real German Wikipedia annual readership across all 10,000 landmarks.',
-      noMatches: 'No places match this filter',
+      rankingStarsBody: 'Pure Google star order (4.9★ down) for quieter gems.',
+      rankingLiveBody:
+        'All places load live from Google Places API (New) — every displayed place has a verified Google ★ rating.',
+      noMatches: 'No rated places found in this area',
       reset: 'Reset',
-      annualReadersTooltip: (count) => `${count} annual German Wikipedia readers`,
-      langsSuffix: (count) => `${count} langs`,
       save: 'Save',
       unsave: 'Unsave',
-      showMore: (visible, total) => `Show more (${visible} of ${total})`,
+      retry: 'Retry',
+      searchError: 'Could not load places right now.',
+      changeKey: 'API key',
+      connectKeyTitle: 'Connect Google Maps API key',
+      connectKeyDesc:
+        'To load live Google ★ ratings and photos for every place across Germany, connect your Google Maps API key (or a free Maps Demo Key).',
+      connectKeySteps: [
+        'Open the free Maps Demo Key portal (no billing card required)',
+        'Sign in with a Google account & accept the Demo Project Terms',
+        'Copy the key and paste it below (stored only for this browser session)',
+      ],
+      getDemoKey: 'Get free Maps Demo Key',
+      demoKeyDisclaimer:
+        'The Maps Demo Key has a daily reset limit and is for prototyping only. For production, use a restricted Google Cloud API key with Maps JavaScript API & Places API (New) enabled.',
+      keyPlaceholder: 'Paste AIza… Google Maps API key',
+      connect: 'Connect',
     },
     map: {
       radius: 'Radius',
@@ -324,9 +355,12 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       placesCount: (count) => `${count} places`,
       bilderbuchCount: (count) => `Bilderbuch (${count})`,
       clearArea: 'Clear area',
-      popupSaved: '♥ Saved',
-      popupSave: '♡ Save',
+      popupSaved: 'Saved',
+      popupSave: 'Save',
       popupPhotos: 'Photos',
+      searchThisArea: 'Search this area',
+      searchingLive: 'Loading Google ratings…',
+      apiKeyError: 'Invalid Google Maps API key or Places API (New) not enabled.',
     },
     bilderbuch: {
       map: 'Map',
@@ -343,7 +377,7 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       nextPhotoAria: 'Next photo of this place',
       saveStamp: 'Save',
       skipStamp: 'Skip',
-      readersLabel: (formatted) => `${formatted} readers`,
+      photoCredit: (name) => `Photo: ${name}`,
       undo: 'Undo',
       undoTitle: 'Undo (Z)',
       skip: 'Skip',
