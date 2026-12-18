@@ -23,8 +23,9 @@ const GERMANY_BOUNDS: [[number, number], [number, number]] = [
   [47.32, 6.0],
   [54.92, 14.95],
 ];
+const GERMANY_OVERVIEW_CENTER: [number, number] = [51.16, 10.45];
 
-const DEMO_RADIUS_CENTER: [number, number] = [47.62, 11.42];
+const DEMO_RADIUS_CENTER: [number, number] = [47.72, 11.42];
 const DEMO_RADIUS_KM = 95;
 
 const DEMO_EXPLORE_IDS = [
@@ -82,6 +83,8 @@ export function StartPage({
   const dotsLayerRef = useRef<L.LayerGroup | null>(null);
   const demoLayerRef = useRef<L.LayerGroup | null>(null);
   const canvasRef = useRef<L.Canvas | null>(null);
+  const prevStepRef = useRef<number | null>(null);
+  const overviewZoomRef = useRef<number>(5.75);
 
   const spotById = useMemo(() => new Map(spots.map((s) => [s.id, s])), [spots]);
 
@@ -134,8 +137,8 @@ export function StartPage({
     if (!mapContainerRef.current || mapRef.current) return;
 
     const map = L.map(mapContainerRef.current, {
-      center: [51.15, 10.45],
-      zoom: 6.25,
+      center: GERMANY_OVERVIEW_CENTER,
+      zoom: 5.75,
       zoomSnap: 0.25,
       zoomControl: false,
       attributionControl: false,
@@ -146,13 +149,19 @@ export function StartPage({
       keyboard: false,
       touchZoom: false,
       preferCanvas: true,
+      fadeAnimation: true,
+      zoomAnimation: true,
     });
+
+    const fitZoom = Math.max(4.75, Math.min(6.25, map.getBoundsZoom(GERMANY_BOUNDS, false, L.point(24, 24))));
+    overviewZoomRef.current = fitZoom;
+    map.setView(GERMANY_OVERVIEW_CENTER, fitZoom, { animate: false });
 
     L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
       maxZoom: 16,
+      keepBuffer: 4,
+      updateWhenIdle: true,
     }).addTo(map);
-
-    map.fitBounds(GERMANY_BOUNDS, { padding: [16, 16], animate: false });
 
     const renderer = L.canvas({ padding: 0.4 });
     const dotsGroup = L.layerGroup().addTo(map);
@@ -167,6 +176,10 @@ export function StartPage({
 
     const ro = new ResizeObserver(() => {
       map.invalidateSize({ animate: false });
+      overviewZoomRef.current = Math.max(
+        4.75,
+        Math.min(6.25, map.getBoundsZoom(GERMANY_BOUNDS, false, L.point(24, 24)))
+      );
       focusOverlay.update();
     });
     ro.observe(mapContainerRef.current);
@@ -206,18 +219,19 @@ export function StartPage({
     const sample: Spot[] = [];
     for (let i = 0; i < spots.length; i++) {
       const s = spots[i];
-      if (s.rating > 0 || i % 15 === 0) sample.push(s);
+      if (s.isCuratedHighlight || i % 14 === 0) sample.push(s);
     }
 
     sample.forEach((s) => {
       const cat = CATEGORIES[s.category];
+      const highlight = Boolean(s.isCuratedHighlight);
       L.circleMarker([s.lat, s.lng], {
         renderer,
-        radius: s.rating > 0 ? 4.2 : 2.8,
+        radius: highlight ? 4.0 : 2.7,
         color: '#FFFFFF',
-        weight: s.rating > 0 ? 1.1 : 0.7,
+        weight: highlight ? 1.1 : 0.7,
         fillColor: cat.color,
-        fillOpacity: s.rating > 0 ? 0.96 : 0.78,
+        fillOpacity: highlight ? 0.95 : 0.78,
         interactive: false,
       }).addTo(group);
     });
@@ -228,68 +242,107 @@ export function StartPage({
     const demoGroup = demoLayerRef.current;
     if (!map || !demoGroup) return;
 
-    demoGroup.clearLayers();
+    const prevStep = prevStepRef.current;
+    prevStepRef.current = step;
 
-    if (step === 0) {
-      map.flyToBounds(GERMANY_BOUNDS, { padding: [16, 16], duration: 0.95 });
-
-      const nationwideHighlights = [
-        { lat: 53.5438, lng: 9.9889, label: '4.8' },
-        { lat: 52.4042, lng: 13.0385, label: '4.8' },
-        { lat: 50.9619, lng: 14.0731, label: '4.8' },
-        { lat: 50.205, lng: 7.3365, label: '4.7' },
-        { lat: 47.5453, lng: 12.9718, label: '4.8' },
-      ];
-      nationwideHighlights.forEach((h) => {
-        const icon = L.divIcon({
-          className: '',
-          html: `<div style="display:inline-flex;align-items:center;gap:3px;background:rgba(255,255,255,0.96);color:#111318;border:1px solid rgba(17,19,24,0.10);border-radius:8px;padding:2px 6.5px;box-shadow:0 2px 8px rgba(17,19,24,0.12);font-size:10px;font-weight:600;"><span style="color:#F59E0B;">★</span><span>${h.label}</span></div>`,
-          iconSize: [42, 20],
-          iconAnchor: [21, 10],
-        });
-        L.marker([h.lat, h.lng], { icon, interactive: false }).addTo(demoGroup);
-      });
+    // 02 → 03: keep the settled radius map completely untouched underneath the Bilderbuch overlay
+    if (step === 2 && prevStep === 1) {
       return;
     }
 
-    map.flyTo(DEMO_RADIUS_CENTER, 8, { duration: 1.0, easeLinearity: 0.35 });
-
-    const circle = L.circle(DEMO_RADIUS_CENTER, {
-      radius: 8000,
-      color: '#111318',
-      weight: 1.8,
-      dashArray: '6 5',
-      fillColor: '#111318',
-      fillOpacity: 0.1,
-      interactive: false,
-    }).addTo(demoGroup);
-
-    const centerDot = L.divIcon({
-      className: '',
-      html: `<div style="position:relative;width:12px;height:12px;"><div class="animate-pulse-ring" style="position:absolute;top:50%;left:50%;width:34px;height:34px;border-radius:99px;border:1.8px solid #111318;"></div><div style="width:12px;height:12px;border-radius:99px;background:#111318;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.3);"></div></div>`,
-      iconSize: [12, 12],
-      iconAnchor: [6, 6],
-    });
-    L.marker(DEMO_RADIUS_CENTER, { icon: centerDot, interactive: false, zIndexOffset: 500 }).addTo(
-      demoGroup
-    );
-
-    const targetMeters = DEMO_RADIUS_KM * 1000;
-    const startTime = performance.now();
-    const animMs = step === 1 ? 850 : 10;
     let raf = 0;
+    let expandTimer = 0;
+    let cancelled = false;
 
-    const animateCircle = (now: number) => {
-      const elapsed = Math.min(1, (now - startTime) / animMs);
-      const eased = 1 - Math.pow(1 - elapsed, 3);
-      circle.setRadius(8000 + (targetMeters - 8000) * eased);
-      if (elapsed < 1) {
-        raf = requestAnimationFrame(animateCircle);
-      }
+    const clearPending = () => {
+      cancelled = true;
+      if (raf) cancelAnimationFrame(raf);
+      if (expandTimer) window.clearTimeout(expandTimer);
+      map.off('moveend', startCircleExpansion);
     };
-    raf = requestAnimationFrame(animateCircle);
 
-    return () => cancelAnimationFrame(raf);
+    const drawRadiusOverlay = (animateExpansion: boolean) => {
+      if (cancelled) return;
+      demoGroup.clearLayers();
+
+      const targetMeters = DEMO_RADIUS_KM * 1000;
+      const circle = L.circle(DEMO_RADIUS_CENTER, {
+        radius: animateExpansion ? 12000 : targetMeters,
+        color: '#111318',
+        weight: 1.8,
+        dashArray: '6 5',
+        fillColor: '#111318',
+        fillOpacity: animateExpansion ? 0.03 : 0.1,
+        interactive: false,
+      }).addTo(demoGroup);
+
+      const centerDot = L.divIcon({
+        className: '',
+        html: `<div style="position:relative;width:12px;height:12px;"><div class="animate-pulse-ring" style="position:absolute;top:50%;left:50%;width:34px;height:34px;border-radius:99px;border:1.8px solid #111318;"></div><div style="width:12px;height:12px;border-radius:99px;background:#111318;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.3);"></div></div>`,
+        iconSize: [12, 12],
+        iconAnchor: [6, 6],
+      });
+      L.marker(DEMO_RADIUS_CENTER, { icon: centerDot, interactive: false, zIndexOffset: 500 }).addTo(
+        demoGroup
+      );
+
+      if (!animateExpansion) return;
+
+      const startTime = performance.now();
+      const animMs = 580;
+      const animateCircle = (now: number) => {
+        if (cancelled) return;
+        const elapsed = Math.min(1, (now - startTime) / animMs);
+        const eased = 1 - Math.pow(1 - elapsed, 3);
+        circle.setRadius(12000 + (targetMeters - 12000) * eased);
+        circle.setStyle({ fillOpacity: 0.03 + 0.07 * eased });
+        if (elapsed < 1) {
+          raf = requestAnimationFrame(animateCircle);
+        }
+      };
+      raf = requestAnimationFrame(animateCircle);
+    };
+
+    function startCircleExpansion() {
+      map?.off('moveend', startCircleExpansion);
+      if (expandTimer) {
+        window.clearTimeout(expandTimer);
+        expandTimer = 0;
+      }
+      drawRadiusOverlay(true);
+    }
+
+    if (step === 0) {
+      demoGroup.clearLayers();
+      // Only glide back to full Germany when returning from 02/03 (avoid redundant initial bounce)
+      if (prevStep !== null) {
+        map.setView(GERMANY_OVERVIEW_CENTER, overviewZoomRef.current, {
+          animate: true,
+          duration: 0.7,
+          easeLinearity: 0.25,
+        });
+      }
+      return clearPending;
+    }
+
+    if (step === 1) {
+      // Clear previous overlay before zooming, glide via GPU-composited setView, THEN expand circle cleanly
+      demoGroup.clearLayers();
+      map.once('moveend', startCircleExpansion);
+      map.setView(DEMO_RADIUS_CENTER, 7.75, {
+        animate: true,
+        duration: 0.65,
+        easeLinearity: 0.25,
+      });
+      // Safety fallback in case map was already at the exact target view
+      expandTimer = window.setTimeout(startCircleExpansion, 720);
+      return clearPending;
+    }
+
+    // Direct jump 01 → 03 (clicking step 03 manually)
+    map.setView(DEMO_RADIUS_CENTER, 7.75, { animate: false });
+    drawRadiusOverlay(false);
+    return clearPending;
   }, [step]);
 
   const activeExplore = exploreCards[explorePhotoIdx] || exploreCards[0];
@@ -412,7 +465,7 @@ export function StartPage({
         <div className="lg:col-span-7">
           <div
             onClick={() => onEnterMap(step === 1 ? 'radius' : 'none')}
-            className="map-muted-tiles relative h-[340px] w-full cursor-pointer overflow-hidden rounded-2xl bg-[#EDF1F5] shadow-[0_20px_56px_-24px_rgba(17,19,24,0.16)] ring-1 ring-black/[0.06] sm:h-[520px] lg:h-[540px]"
+            className="start-preview-map map-muted-tiles relative h-[340px] w-full cursor-pointer overflow-hidden rounded-2xl bg-[#EDF1F5] shadow-[0_20px_56px_-24px_rgba(17,19,24,0.16)] ring-1 ring-black/[0.06] sm:h-[520px] lg:h-[540px]"
           >
             <div ref={mapContainerRef} className="h-full w-full" />
 
