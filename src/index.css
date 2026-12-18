@@ -4,6 +4,7 @@
 @layer base {
   :root {
     --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-serif: 'Newsreader', Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
   }
 
   html,
@@ -89,6 +90,15 @@
 /* Calm, Apple-Maps-like muted cartography on standard map tiles (disabled in satellite mode) */
 .map-muted-tiles .leaflet-tile-pane {
   filter: saturate(0.68) contrast(0.95) brightness(1.03);
+}
+
+/* Warm printed-atlas grading for StartPage editorial map */
+.map-warm-atlas .leaflet-tile-pane {
+  filter: sepia(0.14) saturate(0.76) contrast(0.96) brightness(1.01);
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
 }
 
 /* Smooth horizontal right-edge fade for scrollable category tabs */

@@ -17,7 +17,7 @@ interface StartPageProps {
   onEnterBilderbuch: (spotId?: string) => void;
 }
 
-const STEP_DURATIONS_MS = [3600, 3900, 4800] as const;
+const STEP_DURATIONS_MS = [3800, 4100, 4800] as const;
 
 const GERMANY_BOUNDS: [[number, number], [number, number]] = [
   [47.32, 6.0],
@@ -171,7 +171,6 @@ export function StartPage({
       );
       map.setView(GERMANY_OVERVIEW_CENTER, fitZoom, { animate: false });
 
-      // Compute exact pixel coordinates of the Bavarian Alps demo circle so GPU CSS camera lands dead center
       const centerPt = map.latLngToContainerPoint(DEMO_RADIUS_CENTER);
       const northLat = DEMO_RADIUS_CENTER[0] + DEMO_RADIUS_KM / 111.32;
       const northPt = map.latLngToContainerPoint([northLat, DEMO_RADIUS_CENTER[1]]);
@@ -195,7 +194,6 @@ export function StartPage({
       });
     };
 
-    // HiDPI retina tiles keep city labels razor-sharp even while smoothly zoomed to 1.92x via GPU transform
     L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
       maxZoom: 16,
       detectRetina: true,
@@ -240,7 +238,7 @@ export function StartPage({
         L.circleMarker([p.lat, p.lng], {
           renderer,
           radius: 4.2,
-          color: '#FFFFFF',
+          color: '#FBF8F1',
           weight: 1.1,
           fillColor: p.color,
           fillOpacity: 0.92,
@@ -262,7 +260,7 @@ export function StartPage({
       L.circleMarker([s.lat, s.lng], {
         renderer,
         radius: highlight ? 3.8 : 2.5,
-        color: '#FFFFFF',
+        color: '#FBF8F1',
         weight: highlight ? 1.0 : 0.65,
         fillColor: cat.color,
         fillOpacity: highlight ? 0.95 : 0.78,
@@ -290,40 +288,65 @@ export function StartPage({
           willChange: 'transform',
         };
 
+  const pillLabels =
+    lang === 'de'
+      ? ['Ganz Deutschland', 'Gebiet zeichnen', 'Bilderbuch']
+      : ['All of Germany', 'Draw an area', 'Bilderbuch'];
+
+  const mapTopChip =
+    step === 0
+      ? lang === 'de'
+        ? '51.16° N · Alle Regionen'
+        : '51.16° N · All Regions'
+      : step === 1
+        ? `${DEMO_RADIUS_KM} km · ${t.demoRegion}`
+        : lang === 'de'
+          ? 'Bilderbuch · Vorschau'
+          : 'Bilderbuch · Preview';
+
   const handleSelectStep = (idx: 0 | 1 | 2) => {
     setStep(idx);
     setStepNonce((n) => n + 1);
   };
 
   return (
-    <div className="min-h-dvh-screen pt-safe pb-safe flex w-full flex-col bg-white text-[#111318]">
-      {/* Minimal Header — Wordmark, Clean DE/EN Toggle & Quiet Link */}
-      <header className="mx-auto flex h-14 w-full max-w-[1280px] items-center justify-between px-5 sm:h-16 sm:px-10">
-        <span className="text-[19px] font-semibold tracking-[-0.035em] text-[#111318]">
-          fernweh
-        </span>
+    <div className="min-h-dvh-screen pt-safe pb-safe flex w-full flex-col bg-[#F6F3EC] text-[#18241E]">
+      {/* Warm Editorial Header */}
+      <header className="mx-auto flex h-16 w-full max-w-[1280px] items-center justify-between border-b border-[#18241E]/12 px-5 sm:h-[72px] sm:px-10">
+        <div className="flex items-baseline gap-3.5">
+          <span className="font-editorial text-[26px] leading-none italic tracking-[-0.02em] text-[#18241E] sm:text-[28px]">
+            fernweh
+          </span>
+          <span className="hidden font-mono text-[11px] tracking-[0.06em] text-[#6B7065] sm:inline">
+            ATLAS DE · 51°09&apos;N 10°27&apos;E
+          </span>
+        </div>
 
         <div className="flex items-center gap-4 sm:gap-6">
           <div
             role="group"
             aria-label="Language"
-            className="inline-flex items-center gap-1.5 text-[12px] tracking-[0.02em]"
+            className="inline-flex items-center gap-1.5 text-[12px] tracking-[0.03em]"
           >
             <button
               type="button"
               onClick={() => onLangChange('de')}
               className={`py-1.5 transition ${
-                lang === 'de' ? 'font-semibold text-[#111318]' : 'text-[#9CA3AF] hover:text-[#111318]'
+                lang === 'de'
+                  ? 'font-semibold text-[#18241E]'
+                  : 'text-[#848B80] hover:text-[#18241E]'
               }`}
             >
               DE
             </button>
-            <span className="text-[#D1D5DB]">/</span>
+            <span className="text-[#18241E]/25">/</span>
             <button
               type="button"
               onClick={() => onLangChange('en')}
               className={`py-1.5 transition ${
-                lang === 'en' ? 'font-semibold text-[#111318]' : 'text-[#9CA3AF] hover:text-[#111318]'
+                lang === 'en'
+                  ? 'font-semibold text-[#18241E]'
+                  : 'text-[#848B80] hover:text-[#18241E]'
               }`}
             >
               EN
@@ -333,7 +356,7 @@ export function StartPage({
           <button
             type="button"
             onClick={() => onEnterMap('none')}
-            className="inline-flex items-center gap-1.5 py-1.5 text-[13px] font-medium text-[#525866] transition hover:text-[#111318]"
+            className="inline-flex items-center gap-1.5 py-1.5 text-[13px] font-medium text-[#B85233] transition hover:text-[#963F24]"
           >
             <span>{t.openMap}</span>
             <ArrowRight className="h-3.5 w-3.5" />
@@ -341,47 +364,45 @@ export function StartPage({
         </div>
       </header>
 
-      {/* Main Split Hero */}
-      <main className="mx-auto grid w-full max-w-[1280px] flex-1 grid-cols-1 items-center gap-7 px-5 pt-2 pb-6 sm:gap-10 sm:px-10 sm:pt-4 sm:pb-10 lg:grid-cols-12 lg:gap-14 lg:pt-2">
+      {/* Main Split Editorial Hero */}
+      <main className="mx-auto grid w-full max-w-[1280px] flex-1 grid-cols-1 items-center gap-8 px-5 py-6 sm:gap-10 sm:px-10 sm:py-10 lg:grid-cols-12 lg:gap-14">
         <div className="lg:col-span-5">
-          <h1 className="text-[34px] leading-[1.06] font-semibold tracking-[-0.04em] text-[#111318] sm:text-[52px] sm:leading-[1.04]">
-            {t.headline}
+          <div className="font-mono text-[11px] font-medium tracking-[0.18em] text-[#B85233] uppercase">
+            {lang === 'de' ? 'Reiseatlas Deutschland' : 'Germany Travel Atlas'}
+          </div>
+
+          <h1 className="font-editorial mt-3 text-[44px] leading-[1.03] font-normal tracking-[-0.025em] text-[#18241E] sm:text-[60px] sm:leading-[1.02]">
+            {lang === 'de' ? (
+              <>
+                Deutschlands <em className="italic text-[#B85233]">10.000</em> beste Orte.
+              </>
+            ) : (
+              <>
+                Germany&apos;s <em className="italic text-[#B85233]">10,000</em> best places.
+              </>
+            )}
           </h1>
 
-          {/* Architectural Single-Line Step Index — No Cards, No Badges, No Subtitles */}
-          <div className="mt-6 divide-y divide-[#EFEFEF] border-y border-[#EFEFEF] sm:mt-10">
-            {t.steps.map((item, idx) => {
+          {/* Tactile Editorial Pill Switcher (No Sterile 01/02/03 List) */}
+          <div className="mt-7 flex flex-wrap gap-2 sm:mt-9">
+            {pillLabels.map((label, idx) => {
               const active = step === idx;
-              const num = `0${idx + 1}`;
               return (
                 <button
-                  key={num}
+                  key={label}
                   type="button"
                   onClick={() => handleSelectStep(idx as 0 | 1 | 2)}
-                  className="group relative flex w-full items-center gap-3.5 py-3.5 text-left transition sm:gap-4 sm:py-4"
+                  className={`relative overflow-hidden rounded-full border px-4 py-2 text-[12.5px] font-medium transition sm:text-[13px] ${
+                    active
+                      ? 'border-[#18241E] bg-[#18241E] text-[#F6F3EC] shadow-sm'
+                      : 'border-[#18241E]/20 bg-[#FBF8F1]/65 text-[#4A554E] hover:border-[#18241E]/45 hover:text-[#18241E]'
+                  }`}
                 >
-                  <span
-                    className={`text-[12px] font-medium tabular-nums transition ${
-                      active ? 'text-[#111318]' : 'text-[#B4BAC5] group-hover:text-[#6B7280]'
-                    }`}
-                  >
-                    {num}
-                  </span>
-
-                  <span
-                    className={`text-[14.5px] tracking-[-0.015em] transition sm:text-[15px] ${
-                      active
-                        ? 'font-medium text-[#111318]'
-                        : 'font-normal text-[#8A909E] group-hover:text-[#374151]'
-                    }`}
-                  >
-                    {item.title}
-                  </span>
-
+                  <span>{label}</span>
                   {active && (
                     <span
-                      key={`line-${step}-${stepNonce}`}
-                      className="animate-progress-fill pointer-events-none absolute right-0 -bottom-px left-0 h-[1.5px] bg-[#111318]"
+                      key={`pill-prog-${step}-${stepNonce}`}
+                      className="animate-progress-fill pointer-events-none absolute right-0 bottom-0 left-0 h-[2px] bg-[#E39B7E]/85"
                       style={{ animationDuration: `${STEP_DURATIONS_MS[idx]}ms` }}
                     />
                   )}
@@ -390,12 +411,12 @@ export function StartPage({
             })}
           </div>
 
-          {/* Primary Action */}
-          <div className="mt-6 sm:mt-9">
+          {/* Warm Terracotta Primary CTA */}
+          <div className="mt-7 sm:mt-9">
             <button
               type="button"
               onClick={() => onEnterMap('none')}
-              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#111318] px-5.5 text-[14px] font-medium text-white transition hover:bg-[#262933] active:scale-[0.99] sm:h-11 sm:w-auto sm:text-[13.5px]"
+              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#B85233] px-7 text-[14px] font-semibold tracking-[0.01em] text-white shadow-[0_14px_32px_-10px_rgba(184,82,51,0.52)] transition hover:bg-[#A04529] active:scale-[0.99] sm:h-12 sm:w-auto sm:text-[13.5px]"
             >
               <span>{t.exploreMap}</span>
               <ArrowRight className="h-4 w-4" />
@@ -403,18 +424,18 @@ export function StartPage({
           </div>
         </div>
 
-        {/* Right: Silky 60fps GPU-Composited Germany Map Showcase */}
+        {/* Right: Framed Real Live Germany Map Showcase */}
         <div className="lg:col-span-7">
           <div
             onClick={() => onEnterMap(step === 1 ? 'radius' : 'none')}
-            className="map-muted-tiles relative h-[340px] w-full cursor-pointer overflow-hidden rounded-2xl bg-[#EDF1F5] shadow-[0_20px_56px_-24px_rgba(17,19,24,0.16)] ring-1 ring-black/[0.06] sm:h-[520px] lg:h-[540px]"
+            className="map-warm-atlas relative h-[350px] w-full cursor-pointer overflow-hidden rounded-[24px] border border-[#18241E]/15 bg-[#EAE4D7] shadow-[0_24px_60px_-24px_rgba(24,36,30,0.22)] sm:h-[510px] lg:h-[530px]"
           >
-            {/* Stationary HiDPI Leaflet map smoothly driven by 1 single GPU transform (zero tile flash or mask stutter) */}
+            {/* Real HiDPI Leaflet Map smoothly driven by 1 single GPU transform */}
             <div className="h-full w-full" style={mapCameraStyle}>
               <div ref={mapContainerRef} className="h-full w-full" />
             </div>
 
-            {/* Razor-sharp vector SVG radius ring & pulsing dot — smoothly blooms right as the camera glides in */}
+            {/* Crisp Terracotta Vector SVG Radius Ring & Pulsing Pin */}
             {camera && (
               <svg
                 className="pointer-events-none absolute inset-0 z-[440] h-full w-full"
@@ -435,9 +456,9 @@ export function StartPage({
                     cx={camera.screenX}
                     cy={camera.screenY}
                     r={camera.screenR}
-                    fill="rgba(17, 19, 24, 0.08)"
-                    stroke="#111318"
-                    strokeWidth="1.75"
+                    fill="rgba(184, 82, 51, 0.10)"
+                    stroke="#B85233"
+                    strokeWidth="1.8"
                     strokeDasharray="6 5"
                   />
                   <circle
@@ -445,36 +466,37 @@ export function StartPage({
                     cy={camera.screenY}
                     r={14}
                     fill="none"
-                    stroke="#111318"
+                    stroke="#B85233"
                     strokeWidth="1.5"
-                    opacity="0.35"
+                    opacity="0.4"
                   />
                   <circle
                     cx={camera.screenX}
                     cy={camera.screenY}
                     r={5.5}
-                    fill="#111318"
-                    stroke="#FFFFFF"
+                    fill="#B85233"
+                    stroke="#FBF8F1"
                     strokeWidth="2.2"
                   />
                 </g>
               </svg>
             )}
 
-            <div className="pointer-events-none absolute top-3.5 left-3.5 z-[450]">
-              <div className="inline-flex items-center gap-2 rounded-lg bg-white/92 px-3 py-1.5 text-[12px] font-medium text-[#111318] shadow-[0_2px_10px_rgba(17,19,24,0.08)] ring-1 ring-black/[0.05] backdrop-blur-md">
-                <span className="text-[#8A909E] tabular-nums">{step + 1}/3</span>
-                <span>{t.steps[step].chip}</span>
+            {/* Editorial Linen Coordinate Chip */}
+            <div className="pointer-events-none absolute top-4 left-4 z-[450]">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#18241E]/10 bg-[#FBF8F1]/94 px-3.5 py-1.5 font-mono text-[11px] font-medium text-[#18241E] shadow-[0_4px_14px_rgba(24,36,30,0.08)] backdrop-blur-md">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#B85233]" />
+                <span>{mapTopChip}</span>
               </div>
             </div>
 
-            {/* Smooth cross-fading bottom pill (no abrupt mount/unmount pop) */}
+            {/* Smooth cross-fading bottom linen pills */}
             <div
               className={`pointer-events-none absolute right-4 bottom-4 left-4 z-[450] flex justify-center transition-all duration-400 ${
                 step === 0 ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'
               }`}
             >
-              <div className="inline-flex items-center gap-2 rounded-xl bg-white/94 px-3.5 py-2 text-[12px] font-medium text-[#111318] shadow-[0_8px_24px_rgba(17,19,24,0.12)] ring-1 ring-black/[0.05] backdrop-blur-md">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#18241E]/10 bg-[#FBF8F1]/95 px-4 py-2 text-[12px] font-medium text-[#18241E] shadow-[0_8px_24px_rgba(24,36,30,0.12)] backdrop-blur-md">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#19647E]" />
                 <span className="tabular-nums">{t.photographedPlaces(displayCount)}</span>
               </div>
@@ -485,29 +507,29 @@ export function StartPage({
                 step === 1 ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'
               }`}
             >
-              <div className="inline-flex items-center gap-2.5 rounded-xl bg-white/95 px-3.5 py-2 text-[12px] shadow-[0_8px_24px_rgba(17,19,24,0.14)] ring-1 ring-black/[0.05] backdrop-blur-md">
-                <CircleDot className="h-3.5 w-3.5 text-[#111318]" />
-                <span className="font-semibold text-[#111318] tabular-nums">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#18241E]/10 bg-[#FBF8F1]/96 px-4 py-2 text-[12px] shadow-[0_8px_24px_rgba(24,36,30,0.14)] backdrop-blur-md">
+                <CircleDot className="h-3.5 w-3.5 text-[#B85233]" />
+                <span className="font-semibold text-[#18241E] tabular-nums">
                   {DEMO_RADIUS_KM} km
                 </span>
-                <span className="text-[#6B7280]">{t.demoRegion}</span>
+                <span className="text-[#5B6359]">{t.demoRegion}</span>
               </div>
             </div>
 
-            {/* Smooth Bilderbuch Stage 03 overlay */}
+            {/* Warm Stage 03 Bilderbuch Preview Overlay */}
             <div
               onClick={(e) => {
                 if (step !== 2) return;
                 e.stopPropagation();
                 onEnterBilderbuch(activeExplore.id);
               }}
-              className={`absolute inset-0 z-[460] flex items-center justify-center bg-[#0B0D12]/58 p-3.5 backdrop-blur-[3px] transition-opacity duration-450 sm:p-8 ${
+              className={`absolute inset-0 z-[460] flex items-center justify-center bg-[#18241E]/52 p-3.5 backdrop-blur-[3px] transition-opacity duration-450 sm:p-8 ${
                 step === 2 ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
               }`}
             >
               {activeExplore && (
                 <div
-                  className={`group relative h-full max-h-[280px] w-full max-w-[540px] overflow-hidden rounded-2xl bg-[#13151B] shadow-[0_24px_60px_rgba(0,0,0,0.55)] ring-1 ring-white/15 transition-transform duration-500 sm:max-h-[410px] ${
+                  className={`group relative h-full max-h-[285px] w-full max-w-[540px] overflow-hidden rounded-[22px] bg-[#18241E] shadow-[0_24px_60px_rgba(12,20,16,0.55)] ring-1 ring-[#FBF8F1]/25 transition-transform duration-500 sm:max-h-[410px] ${
                     step === 2 ? 'scale-100' : 'scale-95'
                   }`}
                 >
@@ -525,21 +547,21 @@ export function StartPage({
                       <div
                         key={u}
                         className={`h-[3px] flex-1 rounded-full ${
-                          i === 0 ? 'bg-white' : 'bg-white/35'
+                          i === 0 ? 'bg-[#FBF8F1]' : 'bg-[#FBF8F1]/35'
                         }`}
                       />
                     ))}
                   </div>
 
                   <div
-                    className={`absolute top-7 right-3.5 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-medium backdrop-blur-md transition duration-300 ${
+                    className={`absolute top-7 right-3.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium backdrop-blur-md transition duration-300 ${
                       demoHearted
-                        ? 'bg-white text-[#111318] shadow-md'
+                        ? 'bg-[#FBF8F1] text-[#18241E] shadow-md'
                         : 'bg-black/40 text-white/90'
                     }`}
                   >
                     <Heart
-                      className={`h-3 w-3 ${demoHearted ? 'fill-[#111318] text-[#111318]' : ''}`}
+                      className={`h-3 w-3 ${demoHearted ? 'fill-[#B85233] text-[#B85233]' : ''}`}
                     />
                     <span>{demoHearted ? t.saved : t.save}</span>
                   </div>
@@ -561,18 +583,18 @@ export function StartPage({
                         )}
                         <span className="truncate">{activeExplore.city}</span>
                       </div>
-                      <div className="mt-0.5 truncate text-xl font-semibold tracking-[-0.025em] sm:text-2xl">
+                      <div className="font-editorial mt-0.5 truncate text-2xl font-normal tracking-[-0.015em] sm:text-3xl">
                         {activeExplore.name}
                       </div>
                     </div>
 
                     {activeExplore.photos.length > 1 && (
-                      <div className="hidden shrink-0 items-center gap-1 rounded-lg bg-black/45 p-1 backdrop-blur-md ring-1 ring-white/15 sm:flex">
+                      <div className="hidden shrink-0 items-center gap-1 rounded-xl bg-black/45 p-1 backdrop-blur-md ring-1 ring-white/15 sm:flex">
                         {activeExplore.photos.slice(0, 3).map((u, i) => (
                           <div
                             key={u}
-                            className={`h-7 w-9 overflow-hidden rounded-[5px] ${
-                              i === 0 ? 'ring-1.5 ring-white' : 'opacity-65'
+                            className={`h-7 w-9 overflow-hidden rounded-[6px] ${
+                              i === 0 ? 'ring-1.5 ring-[#FBF8F1]' : 'opacity-65'
                             }`}
                           >
                             <img src={toFastThumbUrl(u)} alt="" className="h-full w-full object-cover" />
@@ -588,13 +610,13 @@ export function StartPage({
         </div>
       </main>
 
-      {/* Unobtrusive Minimal Footer: Privacy & Legal Notice */}
-      <footer className="mx-auto flex w-full max-w-[1280px] items-center justify-between px-5 pb-4 text-[11px] text-[#9CA3AF] sm:px-10">
-        <span>fernweh</span>
+      {/* Quiet Editorial Footer */}
+      <footer className="mx-auto flex w-full max-w-[1280px] items-center justify-between px-5 pb-4 text-[11px] text-[#7D8479] sm:px-10">
+        <span className="font-editorial text-[14px] italic text-[#18241E]/75">fernweh</span>
         <button
           type="button"
           onClick={() => setLegalOpen(true)}
-          className="transition hover:text-[#111318]"
+          className="transition hover:text-[#18241E]"
         >
           {lang === 'de' ? 'Datenschutz & Hinweise' : 'Privacy & Legal'}
         </button>
@@ -603,20 +625,20 @@ export function StartPage({
       {legalOpen && (
         <div
           onClick={() => setLegalOpen(false)}
-          className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-[1000] flex items-center justify-center bg-[#18241E]/45 p-4 backdrop-blur-xs"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-2xl bg-white p-6 text-xs leading-relaxed text-[#525866] shadow-2xl"
+            className="w-full max-w-md rounded-2xl border border-[#18241E]/10 bg-[#FBF8F1] p-6 text-xs leading-relaxed text-[#4A554E] shadow-2xl"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-[#111318]">
+              <h2 className="font-editorial text-lg text-[#18241E]">
                 {lang === 'de' ? 'Datenschutz & Datenquellen' : 'Privacy & Data Sources'}
               </h2>
               <button
                 type="button"
                 onClick={() => setLegalOpen(false)}
-                className="rounded-lg p-1 text-[#9CA3AF] hover:text-[#111318]"
+                className="rounded-lg p-1 text-[#7D8479] hover:text-[#18241E]"
               >
                 <X className="h-4 w-4" />
               </button>
