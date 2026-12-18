@@ -6,6 +6,7 @@ import {
   Layers,
   LocateFixed,
   Pencil,
+  RotateCcw,
   X,
 } from 'lucide-react';
 import type {
@@ -565,19 +566,30 @@ export function MapCanvas({
     >
       <div ref={containerRef} className="h-full w-full" />
 
+      {/* Subtle Visual Frame ONLY while actively in Draw Mode */}
+      {drawTool === 'draw' && (
+        <div className="pointer-events-none absolute inset-0 z-[440] ring-2 ring-inset ring-[#111318]/30" />
+      )}
+
       {/* Minimal Floating Glass Controls */}
       <div className="pointer-events-none absolute top-4 right-4 left-4 z-[450] flex items-center justify-between gap-2">
-        <div className="pointer-events-auto flex items-center rounded-xl bg-white/94 p-1 shadow-[0_2px_12px_rgba(17,19,24,0.09)] ring-1 ring-black/[0.06] backdrop-blur-md">
+        <div className="pointer-events-auto flex items-center gap-0.5 rounded-xl bg-white/94 p-1 shadow-[0_2px_12px_rgba(17,19,24,0.09)] ring-1 ring-black/[0.06] backdrop-blur-md">
           <button
             type="button"
             onClick={handleToggleRadius}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-              drawTool === 'radius' || areaSelection?.type === 'radius'
+              drawTool === 'radius'
                 ? 'bg-[#111318] text-white'
-                : 'text-[#4B5563] hover:text-[#111318]'
+                : areaSelection?.type === 'radius'
+                  ? 'bg-[#F3F4F6] text-[#111318] hover:bg-[#E7E9EE]'
+                  : 'text-[#4B5563] hover:text-[#111318]'
             }`}
           >
-            <CircleDot className="h-3.5 w-3.5" />
+            {drawTool === 'radius' ? (
+              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+            ) : (
+              <CircleDot className="h-3.5 w-3.5" />
+            )}
             <span>{t.radius}</span>
           </button>
 
@@ -585,14 +597,45 @@ export function MapCanvas({
             type="button"
             onClick={() => onDrawToolChange(drawTool === 'draw' ? 'none' : 'draw')}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-              drawTool === 'draw' || areaSelection?.type === 'polygon'
+              drawTool === 'draw'
                 ? 'bg-[#111318] text-white'
-                : 'text-[#4B5563] hover:text-[#111318]'
+                : areaSelection?.type === 'polygon'
+                  ? 'bg-[#F3F4F6] text-[#111318] hover:bg-[#E7E9EE]'
+                  : 'text-[#4B5563] hover:text-[#111318]'
             }`}
           >
-            <Pencil className="h-3.5 w-3.5" />
-            <span>{t.draw}</span>
+            {drawTool === 'draw' ? (
+              <>
+                <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+                <span>{t.drawingActive}</span>
+              </>
+            ) : areaSelection?.type === 'polygon' ? (
+              <>
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>{t.redraw}</span>
+              </>
+            ) : (
+              <>
+                <Pencil className="h-3.5 w-3.5" />
+                <span>{t.draw}</span>
+              </>
+            )}
           </button>
+
+          {areaSelection && drawTool !== 'draw' && (
+            <button
+              type="button"
+              onClick={() => {
+                onAreaSelectionChange(null);
+                onDrawToolChange('none');
+              }}
+              aria-label={t.clearArea}
+              title={t.clearArea}
+              className="ml-0.5 inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#6B7280] transition hover:bg-[#F3F4F6] hover:text-[#111318]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
 
         <button

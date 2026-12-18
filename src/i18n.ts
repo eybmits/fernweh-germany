@@ -107,6 +107,7 @@ export interface Translations {
   map: {
     radius: string;
     draw: string;
+    drawingActive: string;
     mapView: string;
     satelliteView: string;
     drawPrompt: string;
@@ -210,6 +211,7 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     map: {
       radius: 'Radius',
       draw: 'Zeichnen',
+      drawingActive: 'Zeichnen…',
       mapView: 'Karte',
       satelliteView: 'Satellit',
       drawPrompt: 'Auf der Karte ziehen, um ein Gebiet zu zeichnen',
@@ -311,6 +313,7 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     map: {
       radius: 'Radius',
       draw: 'Draw',
+      drawingActive: 'Drawing…',
       mapView: 'Map',
       satelliteView: 'Satellite',
       drawPrompt: 'Drag on the map to draw an area',
