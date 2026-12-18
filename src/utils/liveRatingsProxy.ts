@@ -132,33 +132,56 @@ function extractDistinctiveTokens(norm: string): string[] {
   return norm.split(' ').filter((w) => w.length >= 4 && !GENERIC_TOKENS.has(w));
 }
 
-function namesMatchWell(a: string, b: string): boolean {
+const PLACE_KIND_GROUPS: Array<RegExp> = [
+  /(burg|schloss|festung|residenz|palais|ruine)/,
+  /(kloster|abtei|stift|kirche|dom|kapelle)/,
+  /(therme|thermalbad|bad|spa|sauna)/,
+  /(see|weiher|teich|insel|strand|meer)/,
+  /(bogenparcours|bogenschiessen|archery)/,
+  /(brauerei|brauhaus|gasthof|restaurant|weingut)/,
+  /(altstadt|marktplatz|stadtmauer)/,
+  /(museum|galerie|ausstellung)/,
+];
+
+function getKindGroup(norm: string): number {
+  for (let i = 0; i < PLACE_KIND_GROUPS.length; i++) {
+    if (PLACE_KIND_GROUPS[i].test(norm)) return i;
+  }
+  return -1;
+}
+
+function classifyNameMatch(a: string, b: string): 'exact' | 'token' | 'none' {
   const na = normalizeName(a);
   const nb = normalizeName(b);
-  if (!na || !nb) return false;
-  if (na === nb || na.includes(nb) || nb.includes(na)) return true;
+  if (!na || !nb) return 'none';
+  if (na === nb || na.includes(nb) || nb.includes(na)) return 'exact';
 
   const compactA = na.replace(/\s+/g, '');
   const compactB = nb.replace(/\s+/g, '');
   if (compactA.length >= 6 && compactB.length >= 6) {
-    if (compactA.includes(compactB) || compactB.includes(compactA)) return true;
+    if (compactA.includes(compactB) || compactB.includes(compactA)) return 'exact';
   }
+
+  // Prevent cross-kind town-name collisions (e.g. "Burg Treuchtlingen" vs "Altmühltherme Treuchtlingen")
+  const kindA = getKindGroup(na);
+  const kindB = getKindGroup(nb);
+  if (kindA !== -1 && kindB !== -1 && kindA !== kindB) return 'none';
 
   const tokensA = extractDistinctiveTokens(na);
   const tokensB = extractDistinctiveTokens(nb);
-  if (tokensA.length === 0 || tokensB.length === 0) return false;
+  if (tokensA.length === 0 || tokensB.length === 0) return 'none';
 
   for (const wa of tokensA) {
     for (const wb of tokensB) {
-      if (wa === wb) return true;
+      if (wa === wb) return 'token';
       // Handle German compounds & inflections (e.g. "kuchlbauer" vs "kuchlbauers", "ellingen" vs "ellinger")
       if (wa.length >= 5 && wb.length >= 5) {
-        if (wa.includes(wb) || wb.includes(wa)) return true;
-        if (wa.slice(0, 6) === wb.slice(0, 6) && Math.min(wa.length, wb.length) >= 6) return true;
+        if (wa.includes(wb) || wb.includes(wa)) return 'token';
+        if (wa.slice(0, 6) === wb.slice(0, 6) && Math.min(wa.length, wb.length) >= 6) return 'token';
       }
     }
   }
-  return false;
+  return 'none';
 }
 
 function areaToBounds(area: AreaSelection): {
@@ -307,34 +330,42 @@ export async function fetchLiveAreaRatings(params: {
   if (livePlaces.length === 0) return {};
 
   const patches: Record<string, LiveRatingPatch> = {};
+  const candidates: Array<{ spot: Spot; lp: ProxyPlace; score: number }> = [];
 
   for (const spot of candidateSpots) {
-    let best: ProxyPlace | null = null;
-    let bestScore = Infinity;
-
     for (const lp of livePlaces) {
       const distKm = haversineKm(spot.lat, spot.lng, lp.lat, lp.lng);
-      if (distKm > 3.2) continue;
+      if (distKm > 3.0) continue;
 
-      const nameMatch = namesMatchWell(spot.name, lp.name);
-      // Allow wider radius (<= 3.0 km) when distinctive name matches (lakes, big parks, castle parking vs peak),
-      // or strict co-location (<= 0.30 km) when Google uses a venue/commercial name at the exact same spot
-      if ((nameMatch && distKm <= 3.0) || distKm <= 0.3) {
-        const score = nameMatch ? distKm * 0.25 : distKm + 0.5;
-        if (score < bestScore) {
-          bestScore = score;
-          best = lp;
-        }
+      const matchKind = classifyNameMatch(spot.name, lp.name);
+
+      // Never overwrite an already curated spot unless the name itself genuinely matches
+      if (spot.rating > 0 && matchKind === 'none') continue;
+
+      if (matchKind === 'exact' && distKm <= 3.0) {
+        candidates.push({ spot, lp, score: distKm * 0.2 });
+      } else if (matchKind === 'token' && distKm <= 0.55) {
+        candidates.push({ spot, lp, score: distKm * 0.5 + 0.2 });
+      } else if (matchKind === 'none' && distKm <= 0.08) {
+        candidates.push({ spot, lp, score: distKm + 0.8 });
       }
     }
+  }
 
-    if (best && best.rating > 0) {
-      patches[spot.id] = {
-        rating: best.rating,
-        reviewCount: best.reviewCount,
-        googleMapsUrl: best.googleMapsUri || undefined,
-      };
-    }
+  // Greedy 1-to-1 assignment so one Google place never patches two separate atlas spots
+  candidates.sort((a, b) => a.score - b.score);
+  const usedSpotIds = new Set<string>();
+  const usedPlaceIds = new Set<string>();
+
+  for (const { spot, lp } of candidates) {
+    if (usedSpotIds.has(spot.id) || usedPlaceIds.has(lp.id)) continue;
+    usedSpotIds.add(spot.id);
+    usedPlaceIds.add(lp.id);
+    patches[spot.id] = {
+      rating: lp.rating,
+      reviewCount: lp.reviewCount,
+      googleMapsUrl: lp.googleMapsUri || undefined,
+    };
   }
 
   return patches;
