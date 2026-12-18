@@ -17,8 +17,16 @@ import type {
 import { CATEGORIES } from '../data/presets';
 import { formatAnnualReaders } from '../utils/ranking';
 import { getCardThumbUrl, STATIC_CATEGORY_THUMB_FALLBACKS } from '../utils/photos';
+import {
+  CATEGORY_TAB_LABELS,
+  formatCityDisplay,
+  formatNumber,
+  TRANSLATIONS,
+  type Lang,
+} from '../i18n';
 
 interface MapCanvasProps {
+  lang: Lang;
   spots: RankedSpot[];
   savedSpots: Spot[];
   savedIds: Set<string>;
@@ -44,6 +52,7 @@ function escapeHtml(input: string): string {
 }
 
 export function MapCanvas({
+  lang,
   spots,
   savedSpots,
   savedIds,
@@ -85,6 +94,10 @@ export function MapCanvas({
     onAreaSelectionChange,
     onDrawToolChange,
   };
+
+  const langRef = useRef<Lang>(lang);
+  langRef.current = lang;
+  const t = TRANSLATIONS[lang].map;
 
   const areaSelectionRef = useRef(areaSelection);
   areaSelectionRef.current = areaSelection;
@@ -364,32 +377,35 @@ export function MapCanvas({
   }, [savedSpots]);
 
   const buildPopupHtml = (spot: Spot, isSaved: boolean) => {
+    const activeLang = langRef.current;
+    const mt = TRANSLATIONS[activeLang].map;
+    const catLabel = CATEGORY_TAB_LABELS[activeLang][spot.category];
+    const cityLabel = formatCityDisplay(spot.city, activeLang);
     const fallback = STATIC_CATEGORY_THUMB_FALLBACKS[spot.category];
     const photo = getCardThumbUrl(spot) || fallback;
-    const cat = CATEGORIES[spot.category];
     return `
       <div style="font-family:var(--font-sans);background:#FFFFFF;overflow:hidden;">
         <div style="position:relative;height:138px;background:#F2F4F7;overflow:hidden;">
           <img src="${escapeHtml(photo)}" alt="${escapeHtml(spot.name)}" onerror="this.onerror=null;this.src='${escapeHtml(fallback)}';" style="width:100%;height:100%;object-fit:cover;display:block;" />
           ${
             spot.rating > 0
-              ? `<span style="position:absolute;bottom:8px;left:8px;background:rgba(11,13,18,0.78);color:#fff;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;backdrop-filter:blur(6px);">★ ${spot.rating.toFixed(1)}</span>`
+              ? `<span style="position:absolute;bottom:8px;left:8px;background:rgba(17,19,24,0.78);color:#fff;font-size:11px;font-weight:600;padding:2px 8px;border-radius:8px;backdrop-filter:blur(6px);">★ ${spot.rating.toFixed(1)}</span>`
               : spot.wikiViews && spot.wikiViews > 0
-                ? `<span style="position:absolute;bottom:8px;left:8px;background:rgba(11,13,18,0.66);color:#fff;font-size:11px;font-weight:500;padding:2px 8px;border-radius:99px;backdrop-filter:blur(6px);">↗ ${escapeHtml(formatAnnualReaders(spot.wikiViews))}</span>`
+                ? `<span style="position:absolute;bottom:8px;left:8px;background:rgba(17,19,24,0.66);color:#fff;font-size:11px;font-weight:500;padding:2px 8px;border-radius:8px;backdrop-filter:blur(6px);">↗ ${escapeHtml(formatAnnualReaders(spot.wikiViews, activeLang))}</span>`
                 : ''
           }
         </div>
         <div style="padding:12px 13px 13px;">
-          <div style="font-size:13.5px;font-weight:600;color:#0B0D12;line-height:1.25;">${escapeHtml(spot.name)}</div>
-          <div style="font-size:11.5px;color:#6B7280;margin-top:2px;">${escapeHtml(spot.city)} · ${escapeHtml(cat.shortLabel)}</div>
+          <div style="font-size:13.5px;font-weight:600;color:#111318;line-height:1.25;">${escapeHtml(spot.name)}</div>
+          <div style="font-size:11.5px;color:#6B7280;margin-top:2px;">${escapeHtml(cityLabel)} · ${escapeHtml(catLabel)}</div>
           <div style="display:flex;gap:6px;margin-top:11px;">
-            <button data-action="save" style="flex:1;cursor:pointer;border:none;border-radius:99px;padding:6px 10px;font-size:11.5px;font-weight:600;background:${isSaved ? '#232733' : '#0B0D12'};color:#fff;">
-              ${isSaved ? '♥ Saved' : '♡ Save'}
+            <button data-action="save" style="flex:1;cursor:pointer;border:none;border-radius:8px;padding:6px 10px;font-size:11.5px;font-weight:600;background:${isSaved ? '#232733' : '#111318'};color:#fff;">
+              ${isSaved ? mt.popupSaved : mt.popupSave}
             </button>
-            <button data-action="bilderbuch" style="cursor:pointer;border:1px solid #E2E5EC;border-radius:99px;padding:6px 11px;font-size:11.5px;font-weight:600;background:#fff;color:#0B0D12;">
-              Photos
+            <button data-action="bilderbuch" style="cursor:pointer;border:1px solid #E2E5EC;border-radius:8px;padding:6px 11px;font-size:11.5px;font-weight:600;background:#fff;color:#111318;">
+              ${mt.popupPhotos}
             </button>
-            <a href="${escapeHtml(spot.googleMapsUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;border:1px solid #E2E5EC;border-radius:99px;padding:6px 10px;font-size:11.5px;font-weight:600;background:#F7F8FA;color:#374151;text-decoration:none;">
+            <a href="${escapeHtml(spot.googleMapsUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;border:1px solid #E2E5EC;border-radius:8px;padding:6px 10px;font-size:11.5px;font-weight:600;background:#F7F8FA;color:#374151;text-decoration:none;">
               Maps ↗
             </a>
           </div>
@@ -562,7 +578,7 @@ export function MapCanvas({
             }`}
           >
             <CircleDot className="h-3.5 w-3.5" />
-            <span>Radius</span>
+            <span>{t.radius}</span>
           </button>
 
           <button
@@ -575,7 +591,7 @@ export function MapCanvas({
             }`}
           >
             <Pencil className="h-3.5 w-3.5" />
-            <span>Draw</span>
+            <span>{t.draw}</span>
           </button>
         </div>
 
@@ -585,7 +601,7 @@ export function MapCanvas({
           className="pointer-events-auto inline-flex items-center gap-1.5 rounded-xl bg-white/94 px-3.5 py-2 text-xs font-medium text-[#111318] shadow-[0_2px_12px_rgba(17,19,24,0.09)] ring-1 ring-black/[0.06] backdrop-blur-md transition hover:bg-white"
         >
           <Layers className="h-3.5 w-3.5 text-[#6B7280]" />
-          <span>{satellite ? 'Map' : 'Satellite'}</span>
+          <span>{satellite ? t.mapView : t.satelliteView}</span>
         </button>
       </div>
 
@@ -593,13 +609,13 @@ export function MapCanvas({
       {drawTool === 'draw' && (
         <div className="pointer-events-none absolute bottom-6 left-1/2 z-[460] -translate-x-1/2">
           <div className="pointer-events-auto flex items-center gap-3 rounded-xl bg-[#111318] px-4 py-2.5 text-xs font-medium text-white shadow-xl">
-            <span>Drag on the map to draw an area</span>
+            <span>{t.drawPrompt}</span>
             <button
               type="button"
               onClick={() => onDrawToolChange('none')}
               className="rounded-lg bg-white/15 px-2.5 py-0.5 text-[11px] hover:bg-white/25"
             >
-              Cancel
+              {t.cancel}
             </button>
           </div>
         </div>
@@ -617,14 +633,14 @@ export function MapCanvas({
                   className="inline-flex items-center gap-1 rounded-lg bg-[#F3F4F6] px-2.5 py-1 text-[11px] font-medium text-[#111318] hover:bg-[#E7E9EE]"
                 >
                   <LocateFixed className="h-3 w-3 text-[#111318]" />
-                  <span>My GPS</span>
+                  <span>{t.myGps}</span>
                 </button>
                 <span className="text-xs font-semibold text-[#111318] tabular-nums">
                   {areaSelection.radiusKm} km
                 </span>
                 <input
                   type="range"
-                  aria-label="Radius in km"
+                  aria-label={t.radiusAria}
                   min={15}
                   max={300}
                   step={5}
@@ -644,11 +660,13 @@ export function MapCanvas({
                 onClick={() => onDrawToolChange('draw')}
                 className="rounded-lg bg-[#F3F4F6] px-2.5 py-1 text-[11px] font-medium text-[#111318] hover:bg-[#E7E9EE]"
               >
-                Redraw
+                {t.redraw}
               </button>
             )}
 
-            <span className="text-xs text-[#6B7280] tabular-nums">{spots.length} places</span>
+            <span className="text-xs text-[#6B7280] tabular-nums">
+              {t.placesCount(formatNumber(spots.length, lang))}
+            </span>
 
             {spots.length > 0 && (
               <button
@@ -657,7 +675,7 @@ export function MapCanvas({
                 className="inline-flex items-center gap-1.5 rounded-lg bg-[#111318] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-[#262933]"
               >
                 <BookOpen className="h-3.5 w-3.5" />
-                <span>Bilderbuch ({spots.length})</span>
+                <span>{t.bilderbuchCount(formatNumber(spots.length, lang))}</span>
               </button>
             )}
 
@@ -667,7 +685,7 @@ export function MapCanvas({
                 onAreaSelectionChange(null);
                 onDrawToolChange('none');
               }}
-              aria-label="Clear area"
+              aria-label={t.clearArea}
               className="rounded-lg p-1 text-[#6B7280] hover:bg-[#F3F4F6] hover:text-[#111318]"
             >
               <X className="h-3.5 w-3.5" />

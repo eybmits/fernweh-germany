@@ -25,6 +25,15 @@ import {
   rankSpots,
 } from './utils/ranking';
 import { loadGermanyAtlas } from './utils/atlasLoader';
+import {
+  CATEGORY_TAB_LABELS,
+  formatCityDisplay,
+  formatNumber,
+  LS_LANG,
+  readInitialLang,
+  TRANSLATIONS,
+  type Lang,
+} from './i18n';
 import { StartPage } from './components/StartPage';
 import { MapCanvas } from './components/MapCanvas';
 import { BilderbuchDeck } from './components/BilderbuchDeck';
@@ -43,6 +52,7 @@ function readSavedIds(): string[] {
 }
 
 export default function App() {
+  const [lang, setLang] = useState<Lang>(readInitialLang);
   const [spots, setSpots] = useState<Spot[]>([]);
   const [loading, setLoading] = useState(true);
   const [showStart, setShowStart] = useState(true);
@@ -72,7 +82,19 @@ export default function App() {
   } | null>(null);
   const [mobilePane, setMobilePane] = useState<'grid' | 'map'>('map');
 
+  const t = TRANSLATIONS[lang];
+  const catLabels = CATEGORY_TAB_LABELS[lang];
   const savedIds = useMemo(() => new Set(savedIdsList), [savedIdsList]);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title = TRANSLATIONS[lang].docTitle;
+    try {
+      localStorage.setItem(LS_LANG, lang);
+    } catch {
+      // ignore
+    }
+  }, [lang]);
 
   useEffect(() => {
     let active = true;
@@ -125,7 +147,7 @@ export default function App() {
     return spots.filter((s) => {
       if (areaSelection && !isSpotInArea(s, areaSelection)) return false;
       if (q) {
-        const hay = `${s.name} ${s.city} ${s.subtitle} ${CATEGORIES[s.category].label}`.toLowerCase();
+        const hay = `${s.name} ${s.city} ${s.subtitle} ${CATEGORIES[s.category].label} ${CATEGORIES[s.category].germanLabel}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -191,6 +213,8 @@ export default function App() {
   if (showStart) {
     return (
       <StartPage
+        lang={lang}
+        onLangChange={setLang}
         totalCount={spots.length}
         spots={spots}
         onEnterMap={(initialTool) => {
@@ -223,42 +247,52 @@ export default function App() {
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-white text-[#111318] md:flex-row">
       {/* Mobile Compact Header */}
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#EFEFEF] bg-white px-4 py-2.5 md:hidden">
-        <button
-          type="button"
-          onClick={() => setShowStart(true)}
-          className="text-[17px] font-semibold tracking-[-0.03em] text-[#111318]"
-        >
-          fernweh
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setShowStart(true)}
+            className="text-[17px] font-semibold tracking-[-0.03em] text-[#111318]"
+          >
+            fernweh
+          </button>
+          <button
+            type="button"
+            onClick={() => setLang((l) => (l === 'de' ? 'en' : 'de'))}
+            aria-label="Switch language"
+            className="text-[11px] font-medium text-[#717784] uppercase hover:text-[#111318]"
+          >
+            {lang === 'de' ? 'DE' : 'EN'}
+          </button>
+        </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex rounded-full bg-[#F3F4F6] p-0.5">
+          <div className="flex rounded-lg bg-[#F3F4F6] p-0.5">
             <button
               type="button"
               onClick={() => setMobilePane('grid')}
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium ${
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium ${
                 mobilePane === 'grid' ? 'bg-white text-[#111318] shadow-xs' : 'text-[#6B7280]'
               }`}
             >
               <List className="h-3 w-3" />
-              List
+              {t.workspace.list}
             </button>
             <button
               type="button"
               onClick={() => setMobilePane('map')}
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium ${
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium ${
                 mobilePane === 'map' ? 'bg-white text-[#111318] shadow-xs' : 'text-[#6B7280]'
               }`}
             >
               <MapIcon className="h-3 w-3" />
-              Map
+              {t.workspace.map}
             </button>
           </div>
 
           <button
             type="button"
             onClick={() => setSavedOpen((o) => !o)}
-            className="inline-flex h-8 items-center gap-1 rounded-full bg-[#F3F4F6] px-2.5 text-xs font-medium text-[#111318]"
+            className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#F3F4F6] px-2.5 text-xs font-medium text-[#111318]"
           >
             <Heart className={`h-3.5 w-3.5 ${savedIds.size > 0 ? 'fill-[#111318]' : ''}`} />
             <span className="tabular-nums">{savedIds.size}</span>
@@ -272,16 +306,48 @@ export default function App() {
           mobilePane === 'grid' ? 'flex' : 'hidden md:flex'
         } z-[500] h-full w-full shrink-0 flex-col border-r border-[#EFEFEF] bg-white md:w-[436px] lg:w-[476px]`}
       >
-        {/* Top Row inside Sidebar: Brand + Bilderbuch + Saved */}
+        {/* Top Row inside Sidebar: Brand + DE/EN + Bilderbuch + Saved */}
         <div className="hidden items-center justify-between px-5 pt-4 pb-3 md:flex">
-          <button
-            type="button"
-            onClick={() => setShowStart(true)}
-            title="Back to start"
-            className="text-[19px] font-semibold tracking-[-0.035em] text-[#111318] transition hover:opacity-65"
-          >
-            fernweh
-          </button>
+          <div className="flex items-baseline gap-3">
+            <button
+              type="button"
+              onClick={() => setShowStart(true)}
+              title={t.workspace.backToStart}
+              className="text-[19px] font-semibold tracking-[-0.035em] text-[#111318] transition hover:opacity-65"
+            >
+              fernweh
+            </button>
+
+            <div
+              role="group"
+              aria-label="Language"
+              className="inline-flex items-center gap-1 text-[11px] tracking-[0.02em]"
+            >
+              <button
+                type="button"
+                onClick={() => setLang('de')}
+                className={`transition ${
+                  lang === 'de'
+                    ? 'font-semibold text-[#111318]'
+                    : 'text-[#9CA3AF] hover:text-[#111318]'
+                }`}
+              >
+                DE
+              </button>
+              <span className="text-[#D1D5DB]">/</span>
+              <button
+                type="button"
+                onClick={() => setLang('en')}
+                className={`transition ${
+                  lang === 'en'
+                    ? 'font-semibold text-[#111318]'
+                    : 'text-[#9CA3AF] hover:text-[#111318]'
+                }`}
+              >
+                EN
+              </button>
+            </div>
+          </div>
 
           <div className="flex items-center gap-1.5">
             <button
@@ -294,13 +360,13 @@ export default function App() {
               className="inline-flex h-8.5 items-center gap-1.5 rounded-lg bg-[#111318] px-3 text-xs font-medium text-white transition hover:bg-[#272A34] disabled:opacity-35"
             >
               <BookOpen className="h-3.5 w-3.5" />
-              <span>Bilderbuch</span>
+              <span>{t.workspace.bilderbuch}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setSavedOpen((o) => !o)}
-              aria-label={`Saved places (${savedIds.size})`}
+              aria-label={t.workspace.savedAria(savedIds.size)}
               className={`inline-flex h-8.5 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition ${
                 savedOpen || savedIds.size > 0
                   ? 'bg-[#F3F4F6] text-[#111318]'
@@ -323,14 +389,14 @@ export default function App() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search castles, lakes, salt mines, spas, cities…"
+              placeholder={t.workspace.searchPlaceholder}
               className="h-10 w-full rounded-xl bg-[#F3F4F6] pr-9 pl-10 text-[13px] text-[#111318] outline-none transition placeholder:text-[#9CA3AF] focus:bg-[#F8F9FB] focus:shadow-[0_0_0_2px_rgba(17,19,24,0.08)]"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                aria-label="Clear search"
+                aria-label={t.workspace.clearSearch}
                 className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-0.5 text-[#9CA3AF] hover:text-[#111318]"
               >
                 <X className="h-3.5 w-3.5" />
@@ -339,7 +405,7 @@ export default function App() {
           </div>
         </div>
 
-        {/* Minimalist Airbnb-Style Underline Category Tabs with Smooth Fade Edge */}
+        {/* Minimalist Underline Category Tabs with Smooth Fade Edge */}
         <div className="scroll-fade-x no-scrollbar flex shrink-0 items-center gap-5 overflow-x-auto border-b border-[#EFEFEF] px-5">
           <button
             type="button"
@@ -348,7 +414,7 @@ export default function App() {
               activeCategory === 'all' ? 'text-[#111318]' : 'text-[#717784] hover:text-[#111318]'
             }`}
           >
-            All
+            {catLabels.all}
             {activeCategory === 'all' && (
               <span className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-[#111318]" />
             )}
@@ -365,7 +431,7 @@ export default function App() {
                   active ? 'text-[#111318]' : 'text-[#717784] hover:text-[#111318]'
                 }`}
               >
-                {cat.shortLabel}
+                {catLabels[cat.id]}
                 {active && (
                   <span className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-[#111318]" />
                 )}
@@ -380,7 +446,7 @@ export default function App() {
           {/* Quiet Inline Count & Understated Ranking Controls */}
           <div className="relative mb-4 flex items-center justify-between gap-2 text-xs">
             <span className="text-[#717784] tabular-nums">
-              {rankedSpots.length.toLocaleString()} places
+              {t.workspace.placesCount(formatNumber(rankedSpots.length, lang))}
             </span>
 
             <div className="flex items-center gap-3">
@@ -393,7 +459,7 @@ export default function App() {
                     : 'text-[#8A909E] hover:text-[#111318]'
                 }`}
               >
-                Consensus
+                {t.workspace.consensus}
               </button>
 
               <button
@@ -405,7 +471,7 @@ export default function App() {
                     : 'text-[#8A909E] hover:text-[#111318]'
                 }`}
               >
-                Stars
+                {t.workspace.stars}
               </button>
 
               <span className="h-3 w-px bg-[#E5E7EB]" />
@@ -424,13 +490,13 @@ export default function App() {
                     ratedOnly ? 'fill-[#F59E0B] text-[#F59E0B]' : 'text-[#9CA3AF]'
                   }`}
                 />
-                <span>Rated</span>
+                <span>{t.workspace.rated}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setRankingInfoOpen((v) => !v)}
-                aria-label="How ranking works"
+                aria-label={t.workspace.rankingInfoAria}
                 className="text-[#9CA3AF] transition hover:text-[#111318]"
               >
                 <Info className="h-3.5 w-3.5" />
@@ -440,7 +506,7 @@ export default function App() {
             {rankingInfoOpen && (
               <div className="absolute top-7 right-0 z-30 w-72 rounded-2xl border border-[#ECEEF2] bg-white p-4 text-xs leading-relaxed text-[#5B6270] shadow-[0_16px_40px_rgba(17,19,24,0.12)]">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-[#111318]">Ranking</span>
+                  <span className="font-semibold text-[#111318]">{t.workspace.rankingTitle}</span>
                   <button
                     type="button"
                     onClick={() => setRankingInfoOpen(false)}
@@ -450,16 +516,22 @@ export default function App() {
                   </button>
                 </div>
                 <p className="mt-2">
-                  <strong className="font-semibold text-[#111318]">Consensus:</strong> Bayesian
-                  star score × log(reviews) — rewards high stars backed by broad agreement.
+                  <strong className="font-semibold text-[#111318]">
+                    {t.workspace.rankingConsensusTitle}
+                  </strong>{' '}
+                  {t.workspace.rankingConsensusBody}
                 </p>
                 <p className="mt-1.5">
-                  <strong className="font-semibold text-[#111318]">Stars:</strong> Pure star order
-                  (4.9★ down) for quieter gems.
+                  <strong className="font-semibold text-[#111318]">
+                    {t.workspace.rankingStarsTitle}
+                  </strong>{' '}
+                  {t.workspace.rankingStarsBody}
                 </p>
                 <p className="mt-1.5">
-                  <strong className="font-semibold text-[#111318]">↗ /yr:</strong> Real German
-                  Wikipedia annual readership across all 10,000 landmarks.
+                  <strong className="font-semibold text-[#111318]">
+                    {t.workspace.rankingReadersTitle}
+                  </strong>{' '}
+                  {t.workspace.rankingReadersBody}
                 </p>
               </div>
             )}
@@ -477,7 +549,7 @@ export default function App() {
             </div>
           ) : rankedSpots.length === 0 ? (
             <div className="mt-16 text-center">
-              <p className="text-sm font-medium text-[#111318]">No places match this filter</p>
+              <p className="text-sm font-medium text-[#111318]">{t.workspace.noMatches}</p>
               <button
                 type="button"
                 onClick={() => {
@@ -486,9 +558,9 @@ export default function App() {
                   setSearchQuery('');
                   setRatedOnly(false);
                 }}
-                className="mt-3 rounded-full bg-[#111318] px-4 py-2 text-xs font-medium text-white"
+                className="mt-3 rounded-xl bg-[#111318] px-4 py-2 text-xs font-medium text-white"
               >
-                Reset
+                {t.workspace.reset}
               </button>
             </div>
           ) : (
@@ -511,7 +583,7 @@ export default function App() {
                         <SpotPhoto spot={spot} className="h-full w-full" />
 
                         {spot.rating > 0 ? (
-                          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-black/62 px-2 py-0.5 text-[10.5px] font-medium text-white tabular-nums backdrop-blur-md">
+                          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-lg bg-black/62 px-2 py-0.5 text-[10.5px] font-medium text-white tabular-nums backdrop-blur-md">
                             <Star className="h-2.5 w-2.5 fill-[#F59E0B] text-[#F59E0B]" />
                             <span>{spot.rating.toFixed(1)}</span>
                             {spot.reviewCount > 0 && (
@@ -522,16 +594,18 @@ export default function App() {
                           </span>
                         ) : spot.wikiViews && spot.wikiViews > 0 ? (
                           <span
-                            title={`${spot.wikiViews.toLocaleString()} annual German Wikipedia readers`}
-                            className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-black/52 px-2 py-0.5 text-[10.5px] font-medium text-white/95 tabular-nums backdrop-blur-md"
+                            title={t.workspace.annualReadersTooltip(
+                              formatNumber(spot.wikiViews, lang)
+                            )}
+                            className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-lg bg-black/52 px-2 py-0.5 text-[10.5px] font-medium text-white/95 tabular-nums backdrop-blur-md"
                           >
                             <TrendingUp className="h-2.5 w-2.5 text-white/80" />
-                            <span>{formatAnnualReaders(spot.wikiViews)}</span>
+                            <span>{formatAnnualReaders(spot.wikiViews, lang)}</span>
                           </span>
                         ) : spot.wikiSitelinks && spot.wikiSitelinks > 0 ? (
-                          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-black/50 px-2 py-0.5 text-[10.5px] font-medium text-white/90 tabular-nums backdrop-blur-md">
+                          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-lg bg-black/50 px-2 py-0.5 text-[10.5px] font-medium text-white/90 tabular-nums backdrop-blur-md">
                             <TrendingUp className="h-2.5 w-2.5 text-white/75" />
-                            <span>{spot.wikiSitelinks} langs</span>
+                            <span>{t.workspace.langsSuffix(spot.wikiSitelinks)}</span>
                           </span>
                         ) : null}
 
@@ -541,8 +615,8 @@ export default function App() {
                             e.stopPropagation();
                             handleToggleSave(spot.id);
                           }}
-                          aria-label={isSaved ? 'Unsave' : 'Save'}
-                          className={`absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-full backdrop-blur-md transition ${
+                          aria-label={isSaved ? t.workspace.unsave : t.workspace.save}
+                          className={`absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-lg backdrop-blur-md transition ${
                             isSaved
                               ? 'bg-[#111318] text-white'
                               : 'bg-white/85 text-[#111318] opacity-0 group-hover:opacity-100 hover:bg-white'
@@ -556,7 +630,9 @@ export default function App() {
                         <h3 className="truncate text-[13px] font-medium tracking-[-0.01em] text-[#111318]">
                           {spot.name}
                         </h3>
-                        <p className="mt-0.5 truncate text-[12px] text-[#717784]">{spot.city}</p>
+                        <p className="mt-0.5 truncate text-[12px] text-[#717784]">
+                          {formatCityDisplay(spot.city, lang)}
+                        </p>
                       </div>
                     </article>
                   );
@@ -569,8 +645,10 @@ export default function App() {
                   onClick={() => setVisibleCount((c) => c + 40)}
                   className="mt-6 w-full rounded-xl bg-[#F3F4F6] py-2.5 text-xs font-medium text-[#111318] transition hover:bg-[#E7E9EE]"
                 >
-                  Show more ({visibleCount.toLocaleString()} of{' '}
-                  {rankedSpots.length.toLocaleString()})
+                  {t.workspace.showMore(
+                    formatNumber(visibleCount, lang),
+                    formatNumber(rankedSpots.length, lang)
+                  )}
                 </button>
               )}
             </>
@@ -583,6 +661,7 @@ export default function App() {
         className={`${mobilePane === 'map' ? 'block' : 'hidden md:block'} relative min-h-0 flex-1`}
       >
         <MapCanvas
+          lang={lang}
           spots={rankedSpots}
           savedSpots={savedSpots}
           savedIds={savedIds}
@@ -604,6 +683,7 @@ export default function App() {
 
       {/* Clean Saved Drawer */}
       <SavedDrawer
+        lang={lang}
         isOpen={savedOpen}
         savedSpots={savedSpots}
         onClose={() => setSavedOpen(false)}
@@ -617,6 +697,7 @@ export default function App() {
 
       {/* Full-Screen Visual Bilderbuch */}
       <BilderbuchDeck
+        lang={lang}
         isOpen={bilderbuchOpen}
         spots={rankedSpots}
         startIndex={bilderbuchStartIdx}

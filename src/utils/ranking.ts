@@ -269,11 +269,12 @@ export function formatReviewCount(count: number): string {
   return String(count);
 }
 
-export function formatAnnualReaders(views: number): string {
-  if (views >= 1000000) return `${(views / 1000000).toFixed(1).replace(/\.0$/, '')}M/yr`;
-  if (views >= 100000) return `${Math.round(views / 1000)}k/yr`;
-  if (views >= 1000) return `${(views / 1000).toFixed(1).replace(/\.0$/, '')}k/yr`;
-  return `${views}/yr`;
+export function formatAnnualReaders(views: number, lang: 'de' | 'en' = 'de'): string {
+  const unit = lang === 'de' ? '/J.' : '/yr';
+  if (views >= 1000000) return `${(views / 1000000).toFixed(1).replace(/\.0$/, '')}M${unit}`;
+  if (views >= 100000) return `${Math.round(views / 1000)}k${unit}`;
+  if (views >= 1000) return `${(views / 1000).toFixed(1).replace(/\.0$/, '')}k${unit}`;
+  return `${views}${unit}`;
 }
 
 export function buildGoogleMapsRouteUrl(stops: Spot[]): string {

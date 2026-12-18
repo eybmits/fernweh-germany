@@ -5,34 +5,18 @@ import type { Spot } from '../types';
 import { CATEGORIES } from '../data/presets';
 import { formatReviewCount } from '../utils/ranking';
 import { STATIC_CATEGORY_FALLBACKS, toFastThumbUrl } from '../utils/photos';
+import { formatNumber, TRANSLATIONS, type Lang } from '../i18n';
 
 interface StartPageProps {
+  lang: Lang;
+  onLangChange: (lang: Lang) => void;
   totalCount: number;
   spots: Spot[];
   onEnterMap: (initialTool?: 'none' | 'radius') => void;
   onEnterBilderbuch: (spotId?: string) => void;
 }
 
-const DEMO_STEPS = [
-  {
-    title: 'Browse Germany',
-    desc: '10,000 places on one map.',
-    durationMs: 3600,
-    chip: 'Full map',
-  },
-  {
-    title: 'Pick an area',
-    desc: 'Drop a radius or draw a region.',
-    durationMs: 3900,
-    chip: 'Radius & draw',
-  },
-  {
-    title: 'Swipe Bilderbuch',
-    desc: 'Full-screen photos, save your route.',
-    durationMs: 4800,
-    chip: 'Bilderbuch',
-  },
-] as const;
+const STEP_DURATIONS_MS = [3600, 3900, 4800] as const;
 
 const GERMANY_BOUNDS: [[number, number], [number, number]] = [
   [47.32, 6.0],
@@ -63,7 +47,7 @@ const DEMO_EXPLORE_IDS = [
   {
     id: 'eibsee-zugspitze',
     name: 'Eibsee & Zugspitze',
-    city: 'Grainau · Bavarian Alps',
+    city: 'Grainau · Bayerische Alpen',
     rating: 4.8,
     reviews: 27600,
     fallback: STATIC_CATEGORY_FALLBACKS.lakes,
@@ -87,11 +71,14 @@ const SEED_PINS: Array<{ lat: number; lng: number; color: string }> = [
 ];
 
 export function StartPage({
+  lang,
+  onLangChange,
   totalCount,
   spots,
   onEnterMap,
   onEnterBilderbuch,
 }: StartPageProps) {
+  const t = TRANSLATIONS[lang].start;
   const [step, setStep] = useState<0 | 1 | 2>(0);
   const [stepNonce, setStepNonce] = useState(0);
   const [explorePhotoIdx, setExplorePhotoIdx] = useState(0);
@@ -128,7 +115,7 @@ export function StartPage({
     const timer = window.setTimeout(() => {
       setStep((prev) => ((prev + 1) % 3) as 0 | 1 | 2);
       setStepNonce((n) => n + 1);
-    }, DEMO_STEPS[step].durationMs);
+    }, STEP_DURATIONS_MS[step]);
     return () => window.clearTimeout(timer);
   }, [step, stepNonce]);
 
@@ -312,7 +299,7 @@ export function StartPage({
   }, [step]);
 
   const activeExplore = exploreCards[explorePhotoIdx] || exploreCards[0];
-  const displayCount = totalCount > 0 ? totalCount.toLocaleString() : '10,000';
+  const displayCount = formatNumber(totalCount > 0 ? totalCount : 10000, lang);
 
   const handleSelectStep = (idx: 0 | 1 | 2) => {
     setStep(idx);
@@ -321,64 +308,96 @@ export function StartPage({
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-white text-[#111318]">
-      {/* Minimal Header — Just Wordmark & Quiet Link */}
+      {/* Minimal Header — Wordmark, Clean DE/EN Toggle & Quiet Link */}
       <header className="mx-auto flex h-16 w-full max-w-[1280px] items-center justify-between px-6 sm:px-10">
         <span className="text-[19px] font-semibold tracking-[-0.035em] text-[#111318]">
           fernweh
         </span>
 
-        <button
-          type="button"
-          onClick={() => onEnterMap('none')}
-          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#525866] transition hover:text-[#111318]"
-        >
-          <span>Open map</span>
-          <ArrowRight className="h-3.5 w-3.5" />
-        </button>
+        <div className="flex items-center gap-6">
+          <div
+            role="group"
+            aria-label="Language"
+            className="inline-flex items-center gap-1.5 text-[12px] tracking-[0.02em]"
+          >
+            <button
+              type="button"
+              onClick={() => onLangChange('de')}
+              className={`transition ${
+                lang === 'de' ? 'font-semibold text-[#111318]' : 'text-[#9CA3AF] hover:text-[#111318]'
+              }`}
+            >
+              DE
+            </button>
+            <span className="text-[#D1D5DB]">/</span>
+            <button
+              type="button"
+              onClick={() => onLangChange('en')}
+              className={`transition ${
+                lang === 'en' ? 'font-semibold text-[#111318]' : 'text-[#9CA3AF] hover:text-[#111318]'
+              }`}
+            >
+              EN
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onEnterMap('none')}
+            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#525866] transition hover:text-[#111318]"
+          >
+            <span>{t.openMap}</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </header>
 
       {/* Main Split Hero */}
       <main className="mx-auto grid w-full max-w-[1280px] flex-1 grid-cols-1 items-center gap-10 px-6 pt-4 pb-14 sm:px-10 lg:grid-cols-12 lg:gap-14 lg:pt-2">
-        {/* Left: Crisp Headline, Borderless Vertical Rail Walkthrough & Clean Actions */}
+        {/* Left: Crisp Headline, Ultra-Minimal Single-Line Steps (Zero Subtitles!) & Actions */}
         <div className="lg:col-span-5">
           <h1 className="text-[40px] leading-[1.04] font-semibold tracking-[-0.04em] text-[#111318] sm:text-[52px]">
-            Germany&apos;s 10,000 best places.
+            {t.headline}
           </h1>
 
-          {/* Clean Hairline Vertical Rail (No Bulky Cards or Circular Number Badges) */}
-          <div className="mt-10 border-l border-[#EAECEF]">
-            {DEMO_STEPS.map((item, idx) => {
+          {/* Architectural Single-Line Step Index — No Cards, No Badges, No Subtitles */}
+          <div className="mt-10 divide-y divide-[#EFEFEF] border-y border-[#EFEFEF]">
+            {t.steps.map((item, idx) => {
               const active = step === idx;
+              const num = `0${idx + 1}`;
               return (
                 <button
-                  key={item.title}
+                  key={num}
                   type="button"
                   onClick={() => handleSelectStep(idx as 0 | 1 | 2)}
-                  className="group relative block w-full py-3.5 pl-5 text-left transition"
+                  className="group relative flex w-full items-center gap-4 py-4 text-left transition"
                 >
-                  {/* Animated Active Hairline Indicator */}
-                  {active && (
-                    <span
-                      key={`rail-${step}-${stepNonce}`}
-                      className="animate-progress-fill-y absolute top-0 bottom-0 -left-px w-[2px] bg-[#111318]"
-                      style={{ animationDuration: `${item.durationMs}ms` }}
-                    />
-                  )}
+                  <span
+                    className={`text-[12px] font-medium tabular-nums transition ${
+                      active ? 'text-[#111318]' : 'text-[#B4BAC5] group-hover:text-[#6B7280]'
+                    }`}
+                  >
+                    {num}
+                  </span>
 
-                  <div
-                    className={`text-[14px] font-medium tracking-[-0.015em] transition ${
-                      active ? 'text-[#111318]' : 'text-[#8A909E] group-hover:text-[#374151]'
+                  <span
+                    className={`text-[15px] tracking-[-0.015em] transition ${
+                      active
+                        ? 'font-medium text-[#111318]'
+                        : 'font-normal text-[#8A909E] group-hover:text-[#374151]'
                     }`}
                   >
                     {item.title}
-                  </div>
-                  <p
-                    className={`mt-0.5 text-[13px] transition ${
-                      active ? 'text-[#525866]' : 'text-[#A0A6B4] group-hover:text-[#6B7280]'
-                    }`}
-                  >
-                    {item.desc}
-                  </p>
+                  </span>
+
+                  {/* Subtle Animated Bottom Progress Sweep on Active Row */}
+                  {active && (
+                    <span
+                      key={`line-${step}-${stepNonce}`}
+                      className="animate-progress-fill pointer-events-none absolute right-0 -bottom-px left-0 h-[1.5px] bg-[#111318]"
+                      style={{ animationDuration: `${STEP_DURATIONS_MS[idx]}ms` }}
+                    />
+                  )}
                 </button>
               );
             })}
@@ -391,7 +410,7 @@ export function StartPage({
               onClick={() => onEnterMap('none')}
               className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#111318] px-5 text-[13.5px] font-medium text-white transition hover:bg-[#262933] active:scale-[0.99]"
             >
-              <span>Explore map</span>
+              <span>{t.exploreMap}</span>
               <ArrowRight className="h-4 w-4" />
             </button>
 
@@ -401,7 +420,7 @@ export function StartPage({
               className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#F3F4F6] px-4.5 text-[13.5px] font-medium text-[#111318] transition hover:bg-[#E7E9EE] active:scale-[0.99]"
             >
               <BookOpen className="h-4 w-4 text-[#525866]" />
-              <span>Bilderbuch</span>
+              <span>{t.bilderbuch}</span>
             </button>
           </div>
         </div>
@@ -419,7 +438,7 @@ export function StartPage({
             <div className="pointer-events-none absolute top-3.5 left-3.5 z-[450]">
               <div className="inline-flex items-center gap-2 rounded-lg bg-white/92 px-3 py-1.5 text-[12px] font-medium text-[#111318] shadow-[0_2px_10px_rgba(17,19,24,0.08)] ring-1 ring-black/[0.05] backdrop-blur-md">
                 <span className="text-[#8A909E] tabular-nums">{step + 1}/3</span>
-                <span>{DEMO_STEPS[step].chip}</span>
+                <span>{t.steps[step].chip}</span>
               </div>
             </div>
 
@@ -431,7 +450,7 @@ export function StartPage({
               >
                 <div className="inline-flex items-center gap-2 rounded-xl bg-white/94 px-3.5 py-2 text-[12px] font-medium text-[#111318] shadow-[0_8px_24px_rgba(17,19,24,0.12)] ring-1 ring-black/[0.05] backdrop-blur-md">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#19647E]" />
-                  <span className="tabular-nums">{displayCount} photographed places</span>
+                  <span className="tabular-nums">{t.photographedPlaces(displayCount)}</span>
                 </div>
               </div>
             )}
@@ -447,7 +466,7 @@ export function StartPage({
                   <span className="font-semibold text-[#111318] tabular-nums">
                     {DEMO_RADIUS_KM} km
                   </span>
-                  <span className="text-[#6B7280]">Bavarian Alps</span>
+                  <span className="text-[#6B7280]">{t.demoRegion}</span>
                 </div>
               </div>
             )}
@@ -495,7 +514,7 @@ export function StartPage({
                     <Heart
                       className={`h-3 w-3 ${demoHearted ? 'fill-[#111318] text-[#111318]' : ''}`}
                     />
-                    <span>{demoHearted ? 'Saved' : 'Save'}</span>
+                    <span>{demoHearted ? t.saved : t.save}</span>
                   </div>
 
                   {/* Caption + Mini Multi-Photo Filmstrip */}
