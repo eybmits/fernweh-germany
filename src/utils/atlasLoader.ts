@@ -6,23 +6,7 @@ interface CompactAtlasPayload {
   cats: CategoryId[];
   regs: Exclude<RegionId, 'all'>[];
   p: string[];
-  rows: Array<
-    [
-      string, // 0: id
-      string, // 1: name
-      number, // 2: category index
-      number, // 3: region index
-      string, // 4: city ('' -> 'Germany')
-      number, // 5: lat
-      number, // 6: lng
-      number, // 7: rating
-      number, // 8: reviewCount
-      number, // 9: wikiSitelinks
-      string | string[], // 10: packed photo(s)
-      string?, // 11: optional de.wikipedia title
-      string?, // 12: optional subtitle
-    ]
-  >;
+  rows: Array<unknown[]>;
 }
 
 function unpackUrl(
@@ -42,27 +26,34 @@ export function decodeCompactAtlas(data: CompactAtlasPayload): Spot[] {
   const thumbPrefix = data.p[0] || 'https://thumb.wikimedia.org/wikipedia/commons/thumb/';
   const uploadPrefix = data.p[1] || 'https://upload.wikimedia.org/wikipedia/commons/';
   const flickrPrefix = data.p[2] || 'https://live.staticflickr.com/';
+  const isV2 = (data.v || 1) >= 2;
   const { cats, regs, rows } = data;
 
   return rows.map((r) => {
-    const id = r[0];
-    const name = r[1];
-    const category = cats[r[2]] || 'scenic';
-    const region = regs[r[3]] || 'harz_central';
-    const city = r[4] || 'Germany';
-    const lat = r[5];
-    const lng = r[6];
-    const rating = r[7] || 0;
-    const reviewCount = r[8] || 0;
-    const wikiSitelinks = r[9] || 0;
+    const id = String(r[0]);
+    const name = String(r[1]);
+    const category = cats[Number(r[2])] || 'scenic';
+    const region = regs[Number(r[3])] || 'harz_central';
+    const city = String(r[4] || '') || 'Germany';
+    const lat = Number(r[5]);
+    const lng = Number(r[6]);
+    const rating = Number(r[7]) || 0;
+    const reviewCount = Number(r[8]) || 0;
+    const wikiSitelinks = Number(r[9]) || 0;
+    const wikiViews = isV2 ? Number(r[10]) || 0 : 0;
 
-    const rawPhotos = Array.isArray(r[10]) ? r[10] : r[10] ? [r[10]] : [];
+    const photoSlot = isV2 ? r[11] : r[10];
+    const rawPhotos = Array.isArray(photoSlot)
+      ? (photoSlot as string[])
+      : photoSlot
+        ? [String(photoSlot)]
+        : [];
     const photoUrls = rawPhotos.map((u) => unpackUrl(u, thumbPrefix, uploadPrefix, flickrPrefix));
     const photoUrl = photoUrls[0] || '';
     const thumbUrl = photoUrl ? toFastThumbUrl(photoUrl) : '';
 
-    const wikiTitle = r[11];
-    const subtitle = r[12] || '';
+    const wikiTitle = String((isV2 ? r[12] : r[11]) || '');
+    const subtitle = String((isV2 ? r[13] : r[12]) || '');
     const q = city !== 'Germany' ? `${name} ${city} Germany` : `${name} Germany`;
 
     return {
@@ -78,6 +69,7 @@ export function decodeCompactAtlas(data: CompactAtlasPayload): Spot[] {
       rating,
       reviewCount,
       wikiSitelinks,
+      wikiViews,
       source: rating > 0 ? 'curated' : 'wikidata',
       weather: 'both',
       durationHours: 2,
@@ -98,7 +90,6 @@ export function decodeCompactAtlas(data: CompactAtlasPayload): Spot[] {
 }
 
 export async function loadGermanyAtlas(): Promise<Spot[]> {
-  // Primary: static CDN-cached compact atlas.json (works on GitHub Pages, Vercel, Cloudflare & local!)
   try {
     const resp = await fetch('./atlas.json');
     if (resp.ok) {
@@ -111,7 +102,6 @@ export async function loadGermanyAtlas(): Promise<Spot[]> {
     // fall through to API
   }
 
-  // Fallback: local Express API if running API-only dev server
   const fallback = await fetch('/api/spots');
   const json = await fallback.json();
   return Array.isArray(json.spots) ? (json.spots as Spot[]) : [];

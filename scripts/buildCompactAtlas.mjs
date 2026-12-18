@@ -57,8 +57,8 @@ function packUrl(url) {
 
 const spots = JSON.parse(fs.readFileSync(INPUT_PATH, 'utf8'));
 
-// Tuple layout per spot:
-// [0:id, 1:name, 2:catIdx, 3:regIdx, 4:city, 5:lat, 6:lng, 7:rating, 8:reviews, 9:sitelinks, 10:packedPhotos[], 11:wikiTag?, 12:subtitle?]
+// Tuple layout per spot (v2):
+// [0:id, 1:name, 2:catIdx, 3:regIdx, 4:city, 5:lat, 6:lng, 7:rating, 8:reviews, 9:sitelinks, 10:wikiViews, 11:packedPhotos, 12:wikiTag?, 13:subtitle?]
 const rows = spots.map((s) => {
   const catIdx = Math.max(0, CATEGORIES.indexOf(s.category));
   const regIdx = Math.max(0, REGIONS.indexOf(s.region));
@@ -77,6 +77,7 @@ const rows = spots.map((s) => {
     s.rating || 0,
     s.reviewCount || 0,
     s.wikiSitelinks || 0,
+    s.wikiViews || 0,
     photos.length === 1 ? photos[0] : photos,
   ];
 
@@ -92,7 +93,7 @@ const rows = spots.map((s) => {
 });
 
 const payload = {
-  v: 1,
+  v: 2,
   cats: CATEGORIES,
   regs: REGIONS,
   p: [THUMB_PREFIX, UPLOAD_PREFIX, FLICKR_PREFIX],

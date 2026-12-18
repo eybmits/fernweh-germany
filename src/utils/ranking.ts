@@ -104,6 +104,7 @@ export function rankSpots(
     if (sortMode === 'stars') {
       if (b.rating !== a.rating) return b.rating - a.rating;
       if (b.reviewCount !== a.reviewCount) return b.reviewCount - a.reviewCount;
+      if ((b.wikiViews || 0) !== (a.wikiViews || 0)) return (b.wikiViews || 0) - (a.wikiViews || 0);
       return (b.wikiSitelinks || 0) - (a.wikiSitelinks || 0);
     }
     if (sortMode === 'stars_x_reviews') {
@@ -111,11 +112,13 @@ export function rankSpots(
       const scoreB = computeConsensusScore(b.rating, b.reviewCount);
       if (scoreB !== scoreA) return scoreB - scoreA;
       if (b.rating !== a.rating) return b.rating - a.rating;
+      if ((b.wikiViews || 0) !== (a.wikiViews || 0)) return (b.wikiViews || 0) - (a.wikiViews || 0);
       return (b.wikiSitelinks || 0) - (a.wikiSitelinks || 0);
     }
     if (sortMode === 'most_reviewed') {
       if (b.reviewCount !== a.reviewCount) return b.reviewCount - a.reviewCount;
       if (b.rating !== a.rating) return b.rating - a.rating;
+      if ((b.wikiViews || 0) !== (a.wikiViews || 0)) return (b.wikiViews || 0) - (a.wikiViews || 0);
       return (b.wikiSitelinks || 0) - (a.wikiSitelinks || 0);
     }
     if (sortMode === 'hidden_gems') {
@@ -260,9 +263,17 @@ export function formatDurationMinutes(minutes: number): string {
 }
 
 export function formatReviewCount(count: number): string {
+  if (count >= 1000000) return `${(count / 1000000).toFixed(1).replace(/\.0$/, '')}M`;
   if (count >= 100000) return `${(count / 1000).toFixed(0)}k`;
   if (count >= 1000) return `${(count / 1000).toFixed(1).replace(/\.0$/, '')}k`;
   return String(count);
+}
+
+export function formatAnnualReaders(views: number): string {
+  if (views >= 1000000) return `${(views / 1000000).toFixed(1).replace(/\.0$/, '')}M/yr`;
+  if (views >= 100000) return `${Math.round(views / 1000)}k/yr`;
+  if (views >= 1000) return `${(views / 1000).toFixed(1).replace(/\.0$/, '')}k/yr`;
+  return `${views}/yr`;
 }
 
 export function buildGoogleMapsRouteUrl(stops: Spot[]): string {

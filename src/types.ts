@@ -94,6 +94,7 @@ export interface Spot {
   rating: number;
   reviewCount: number;
   wikiSitelinks?: number;
+  wikiViews?: number;
   source: 'curated' | 'google_live' | 'osm_live' | 'wikidata';
   weather: WeatherMode;
   durationHours: number;

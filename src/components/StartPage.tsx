@@ -101,9 +101,9 @@ export function StartPage({
           </h1>
 
           <p className="mt-4 max-w-lg text-[15px] leading-[1.6] text-[#5B6270]">
-            A visual roadtrip and date atlas built around Google review rankings — castles, alpine
-            lakes, gorges, 3D archery, thermal spas, exhibitions, and hidden viewpoints. Ordinary
-            restaurants filtered out.
+            A visual roadtrip and date atlas across Germany — castles, alpine lakes, gorges, 3D
+            archery, thermal spas, exhibitions, and viewpoints. Top highlights are ranked by star
+            consensus, and all {displayCount} places are ranked by real German readership.
           </p>
 
           {/* Two Explicit Ranking Algorithms */}

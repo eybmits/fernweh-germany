@@ -7,6 +7,7 @@ import {
   Map as MapIcon,
   Search,
   Star,
+  TrendingUp,
   X,
 } from 'lucide-react';
 import type {
@@ -17,7 +18,7 @@ import type {
   Spot,
 } from './types';
 import { CATEGORIES, CATEGORY_LIST } from './data/presets';
-import { formatReviewCount, isSpotInArea, rankSpots } from './utils/ranking';
+import { formatAnnualReaders, formatReviewCount, isSpotInArea, rankSpots } from './utils/ranking';
 import { loadGermanyAtlas } from './utils/atlasLoader';
 import { StartPage } from './components/StartPage';
 import { MapCanvas } from './components/MapCanvas';
@@ -45,6 +46,7 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<CategoryId | 'all'>('all');
   const [sortMode, setSortMode] = useState<'stars' | 'stars_x_reviews'>('stars_x_reviews');
+  const [ratedOnly, setRatedOnly] = useState(false);
   const [rankingInfoOpen, setRankingInfoOpen] = useState(false);
 
   const [drawTool, setDrawTool] = useState<MapDrawTool>('none');
@@ -128,16 +130,19 @@ export default function App() {
   }, [spots, areaSelection, searchQuery]);
 
   const rankedSpots: RankedSpot[] = useMemo(() => {
-    const list =
+    let list =
       activeCategory === 'all'
         ? filteredByAreaAndSearch
         : filteredByAreaAndSearch.filter((s) => s.category === activeCategory);
+    if (ratedOnly) {
+      list = list.filter((s) => s.rating > 0);
+    }
     return rankSpots(list, sortMode);
-  }, [filteredByAreaAndSearch, activeCategory, sortMode]);
+  }, [filteredByAreaAndSearch, activeCategory, ratedOnly, sortMode]);
 
   useEffect(() => {
     setVisibleCount(40);
-  }, [activeCategory, areaSelection, searchQuery, sortMode]);
+  }, [activeCategory, areaSelection, searchQuery, ratedOnly, sortMode]);
 
   const handleToggleSave = useCallback((spotId: string, forceSave?: boolean) => {
     setSavedIdsList((prev) => {
@@ -346,6 +351,24 @@ export default function App() {
               </span>
 
               <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setRatedOnly((v) => !v)}
+                  title="Show only star-rated highlights"
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
+                    ratedOnly
+                      ? 'bg-[#0B0D12] text-white'
+                      : 'bg-[#F4F5F7] text-[#5B6270] hover:text-[#0B0D12]'
+                  }`}
+                >
+                  <Star
+                    className={`h-2.5 w-2.5 ${
+                      ratedOnly ? 'fill-[#F59E0B] text-[#F59E0B]' : 'text-[#8A91A0]'
+                    }`}
+                  />
+                  <span>★ Only</span>
+                </button>
+
                 <div className="inline-flex rounded-full bg-[#F4F5F7] p-0.5">
                   <button
                     type="button"
@@ -382,7 +405,7 @@ export default function App() {
               </div>
 
               {rankingInfoOpen && (
-                <div className="absolute top-9 right-0 z-30 w-72 rounded-2xl border border-[#E6E8EE] bg-white p-3.5 text-xs leading-relaxed text-[#5B6270] shadow-xl shadow-black/10">
+                <div className="absolute top-9 right-0 z-30 w-76 rounded-2xl border border-[#E6E8EE] bg-white p-3.5 text-xs leading-relaxed text-[#5B6270] shadow-xl shadow-black/10">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-[#0B0D12]">How ranking works</span>
                     <button
@@ -395,12 +418,17 @@ export default function App() {
                   </div>
                   <p className="mt-1.5">
                     <strong className="font-semibold text-[#0B0D12]">Consensus:</strong> Bayesian
-                    star score × log(reviews). Rewards landmarks with both high stars and wide
-                    agreement.
+                    star score × log(reviews) for rated highlights — rewards both high stars and
+                    massive agreement.
                   </p>
                   <p className="mt-1.5">
                     <strong className="font-semibold text-[#0B0D12]">Stars only:</strong> Pure
-                    star order (4.9★ down) to uncover quieter hidden gems.
+                    star rating order (4.9★ down) to surface quieter hidden gems.
+                  </p>
+                  <p className="mt-1.5">
+                    <strong className="font-semibold text-[#0B0D12]">↗ /yr badge:</strong> Real
+                    German Wikipedia annual readership across all 10,000 landmarks (never fake
+                    stars). Toggle <strong>★ Only</strong> to view star-rated places exclusively.
                   </p>
                 </div>
               )}
@@ -425,6 +453,7 @@ export default function App() {
                     setActiveCategory('all');
                     setAreaSelection(null);
                     setSearchQuery('');
+                    setRatedOnly(false);
                   }}
                   className="mt-3 rounded-full bg-[#0B0D12] px-4 py-2 text-xs font-medium text-white"
                 >
@@ -451,7 +480,7 @@ export default function App() {
                         <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[#F2F4F7]">
                           <SpotPhoto spot={spot} className="h-full w-full" />
 
-                          {spot.rating > 0 && (
+                          {spot.rating > 0 ? (
                             <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-black/68 px-2 py-0.5 text-[11px] font-medium text-white tabular-nums backdrop-blur-md">
                               <Star className="h-2.5 w-2.5 fill-[#F59E0B] text-[#F59E0B]" />
                               <span>{spot.rating.toFixed(1)}</span>
@@ -461,7 +490,23 @@ export default function App() {
                                 </span>
                               )}
                             </span>
-                          )}
+                          ) : spot.wikiViews && spot.wikiViews > 0 ? (
+                            <span
+                              title={`${spot.wikiViews.toLocaleString()} annual German Wikipedia readers`}
+                              className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-black/58 px-2 py-0.5 text-[11px] font-medium text-white/95 tabular-nums backdrop-blur-md"
+                            >
+                              <TrendingUp className="h-2.5 w-2.5 text-white/80" />
+                              <span>{formatAnnualReaders(spot.wikiViews)}</span>
+                            </span>
+                          ) : spot.wikiSitelinks && spot.wikiSitelinks > 0 ? (
+                            <span
+                              title={`Featured in ${spot.wikiSitelinks} Wikipedia languages`}
+                              className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-medium text-white/90 tabular-nums backdrop-blur-md"
+                            >
+                              <TrendingUp className="h-2.5 w-2.5 text-white/75" />
+                              <span>{spot.wikiSitelinks} langs</span>
+                            </span>
+                          ) : null}
 
                           <button
                             type="button"

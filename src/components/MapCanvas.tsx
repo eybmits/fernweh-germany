@@ -15,6 +15,7 @@ import type {
   Spot,
 } from '../types';
 import { CATEGORIES } from '../data/presets';
+import { formatAnnualReaders } from '../utils/ranking';
 import { getCardThumbUrl, STATIC_CATEGORY_THUMB_FALLBACKS } from '../utils/photos';
 
 interface MapCanvasProps {
@@ -372,7 +373,9 @@ export function MapCanvas({
           ${
             spot.rating > 0
               ? `<span style="position:absolute;bottom:8px;left:8px;background:rgba(11,13,18,0.78);color:#fff;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;backdrop-filter:blur(6px);">★ ${spot.rating.toFixed(1)}</span>`
-              : ''
+              : spot.wikiViews && spot.wikiViews > 0
+                ? `<span style="position:absolute;bottom:8px;left:8px;background:rgba(11,13,18,0.66);color:#fff;font-size:11px;font-weight:500;padding:2px 8px;border-radius:99px;backdrop-filter:blur(6px);">↗ ${escapeHtml(formatAnnualReaders(spot.wikiViews))}</span>`
+                : ''
           }
         </div>
         <div style="padding:12px 13px 13px;">
