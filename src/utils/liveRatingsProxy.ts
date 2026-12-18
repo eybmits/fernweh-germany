@@ -18,48 +18,49 @@ interface ProxyPlace {
   googleMapsUri?: string | null;
 }
 
+// Concise 1–2 word queries perform dramatically better with Places API (New) Text Search
 const CATEGORY_PROXY_QUERIES: Record<Lang, Record<CategoryId | 'all', string>> = {
   de: {
-    all: 'Sehenswürdigkeiten Burg Schloss See Natur Ausflugsziele',
-    castles: 'Burg Schloss Palast Festung',
-    lakes: 'See Bergsee Insel Küste Strand',
-    old_towns: 'Altstadt Fachwerkstadt Marktplatz',
-    scenic: 'Aussichtspunkt Gipfel Panorama',
-    gorges: 'Klamm Schlucht Wasserfall',
-    caves_mines: 'Salzbergwerk Besucherbergwerk Höhle',
-    wineries: 'Weingut Brennerei Destillerie Klosterbrauerei',
-    unique_dining: 'Berghütte Panoramarestaurant Burgrestaurant',
-    theme_parks: 'Freizeitpark Baumwipfelpfad Sommerrodelbahn Kletterwald',
-    tech_science: 'Technikmuseum Automuseum Planetarium',
-    exhibitions: 'Museum Ausstellung Oper',
-    spas: 'Therme Thermalbad Spa',
-    roadtrip: 'Panoramastraße Hängebrücke Bergbahn',
-    archery: '3D Bogenparcours Bogenschießen',
-    wildlife: 'Wildpark Zoo Falknerei Aquarium',
-    gardens: 'Schlosspark Botanischer Garten Park',
-    monasteries: 'Kloster Abtei Stift',
-    ruins: 'Burgruine Schlossruine',
+    all: 'Sehenswürdigkeiten',
+    castles: 'Burg Schloss',
+    lakes: 'See Badesee',
+    old_towns: 'Altstadt',
+    scenic: 'Aussichtspunkt',
+    gorges: 'Klamm Wasserfall',
+    caves_mines: 'Bergwerk Höhle',
+    wineries: 'Weingut Brennerei',
+    unique_dining: 'Berghütte Burggaststätte',
+    theme_parks: 'Freizeitpark Baumwipfelpfad',
+    tech_science: 'Technikmuseum Planetarium',
+    exhibitions: 'Museum',
+    spas: 'Therme',
+    roadtrip: 'Hängebrücke Bergbahn',
+    archery: 'Bogenparcours',
+    wildlife: 'Wildpark Zoo',
+    gardens: 'Schlosspark Botanischer Garten',
+    monasteries: 'Kloster Abtei',
+    ruins: 'Burgruine',
   },
   en: {
-    all: 'top landmarks castles lakes scenic attractions',
-    castles: 'castle palace fortress',
-    lakes: 'lake alpine lake island coast',
-    old_towns: 'historic old town half-timbered square',
-    scenic: 'scenic viewpoint peak panorama',
-    gorges: 'gorge canyon waterfall',
-    caves_mines: 'salt mine historic mine show cave',
-    wineries: 'winery distillery historic brewery',
-    unique_dining: 'mountain hut panorama restaurant castle restaurant',
-    theme_parks: 'theme park treetop walk alpine coaster',
-    tech_science: 'technology museum car museum planetarium',
-    exhibitions: 'art museum exhibition opera',
-    spas: 'thermal spa therme wellness',
-    roadtrip: 'scenic drive suspension bridge mountain railway',
-    archery: '3D archery range Bogenschießen',
-    wildlife: 'wildlife park zoo falconry aquarium',
-    gardens: 'botanical garden palace park',
+    all: 'tourist attraction',
+    castles: 'castle palace',
+    lakes: 'lake',
+    old_towns: 'historic old town',
+    scenic: 'viewpoint',
+    gorges: 'gorge waterfall',
+    caves_mines: 'salt mine cave',
+    wineries: 'winery distillery',
+    unique_dining: 'mountain hut',
+    theme_parks: 'theme park',
+    tech_science: 'technology museum',
+    exhibitions: 'museum',
+    spas: 'thermal spa',
+    roadtrip: 'suspension bridge cable car',
+    archery: '3D archery',
+    wildlife: 'wildlife park zoo',
+    gardens: 'botanical garden',
     monasteries: 'monastery abbey',
-    ruins: 'castle ruins medieval ruins',
+    ruins: 'castle ruins',
   },
 };
 
@@ -80,40 +81,84 @@ function normalizeName(input: string): string {
     .trim();
 }
 
-function namesShareToken(a: string, b: string): boolean {
+const GENERIC_TOKENS = new Set([
+  'schloss',
+  'burg',
+  'festung',
+  'residenz',
+  'kloster',
+  'abtei',
+  'stift',
+  'benediktinerkloster',
+  'benediktinerabtei',
+  'zisterzienserkloster',
+  'birgittenkloster',
+  'ruine',
+  'burgruine',
+  'schlossruine',
+  'museum',
+  'park',
+  'see',
+  'turm',
+  'bad',
+  'st',
+  'sankt',
+  'am',
+  'an',
+  'der',
+  'die',
+  'das',
+  'im',
+  'in',
+  'von',
+  'zu',
+  'bei',
+  'und',
+  'grosser',
+  'großer',
+  'kleiner',
+  'altstadt',
+  'historische',
+  'historisches',
+  'deutschland',
+  'germany',
+  'bayern',
+  'oberbayern',
+  'mittelfranken',
+  'franken',
+]);
+
+function extractDistinctiveTokens(norm: string): string[] {
+  return norm.split(' ').filter((w) => w.length >= 4 && !GENERIC_TOKENS.has(w));
+}
+
+function namesMatchWell(a: string, b: string): boolean {
   const na = normalizeName(a);
   const nb = normalizeName(b);
   if (!na || !nb) return false;
-  if (na.includes(nb) || nb.includes(na)) return true;
+  if (na === nb || na.includes(nb) || nb.includes(na)) return true;
 
-  const stop = new Set([
-    'schloss',
-    'burg',
-    'kloster',
-    'abtei',
-    'ruine',
-    'burgruine',
-    'museum',
-    'park',
-    'see',
-    'bad',
-    'st',
-    'sankt',
-    'am',
-    'an',
-    'der',
-    'die',
-    'das',
-    'im',
-    'in',
-    'von',
-    'zu',
-    'bei',
-    'und',
-  ]);
-  const tokensA = na.split(' ').filter((w) => w.length >= 4 && !stop.has(w));
-  const tokensB = new Set(nb.split(' ').filter((w) => w.length >= 4 && !stop.has(w)));
-  return tokensA.some((w) => tokensB.has(w));
+  const compactA = na.replace(/\s+/g, '');
+  const compactB = nb.replace(/\s+/g, '');
+  if (compactA.length >= 6 && compactB.length >= 6) {
+    if (compactA.includes(compactB) || compactB.includes(compactA)) return true;
+  }
+
+  const tokensA = extractDistinctiveTokens(na);
+  const tokensB = extractDistinctiveTokens(nb);
+  if (tokensA.length === 0 || tokensB.length === 0) return false;
+
+  for (const wa of tokensA) {
+    for (const wb of tokensB) {
+      if (wa === wb) return true;
+      // Handle German compounds & inflections (e.g. "kuchlbauer" vs "kuchlbauers", "ellingen" vs "ellinger")
+      if (wa.length >= 5 && wb.length >= 5) {
+        if (wa.includes(wb) || wb.includes(wa)) return true;
+        if (wa.slice(0, 6) === wb.slice(0, 6) && Math.min(wa.length, wb.length) >= 6) return true;
+      }
+    }
+  }
+  return false;
 }
 
 function areaToBounds(area: AreaSelection): {
@@ -146,9 +191,39 @@ function areaToBounds(area: AreaSelection): {
   return { south, north, west, east };
 }
 
+function areaToCircle(area: AreaSelection): { lat: number; lng: number; radiusKm: number } {
+  if (area.type === 'radius') {
+    return { lat: area.center[0], lng: area.center[1], radiusKm: area.radiusKm };
+  }
+  const b = areaToBounds(area);
+  const centerLat = (b.south + b.north) / 2;
+  const centerLng = (b.west + b.east) / 2;
+  const halfDiagKm = haversineKm(b.south, b.west, b.north, b.east) / 2;
+  return {
+    lat: centerLat,
+    lng: centerLng,
+    radiusKm: Math.max(5, Math.min(50, Math.round(halfDiagKm))),
+  };
+}
+
+async function callProxy(proxyUrl: string, payload: Record<string, unknown>): Promise<ProxyPlace[]> {
+  const resp = await fetch(`${proxyUrl}/places`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!resp.ok) {
+    throw new Error(`Proxy HTTP ${resp.status}`);
+  }
+  const json = (await resp.json()) as { ok?: boolean; places?: ProxyPlace[] };
+  return Array.isArray(json.places) ? json.places : [];
+}
+
 /**
  * Fetches live Google ★ ratings for the user's currently selected area/search via our hidden
- * Cloudflare Worker proxy (never caches ratings to localStorage; never auto-retries on 429/403).
+ * server-side proxy (never caches ratings to localStorage; never auto-retries on 429/403).
+ * For drawn areas on "All", combines 1 popularity-ranked Nearby call + 1 targeted Landmarks/Castles
+ * Text call (separate 1,000 free calls/month SKUs) to enrich up to 40 places per area selection.
  */
 export async function fetchLiveAreaRatings(params: {
   areaSelection: AreaSelection | null;
@@ -166,20 +241,31 @@ export async function fetchLiveAreaRatings(params: {
   // Only invoke proxy when user intentionally explores a region (radius/polygon) or enters a search
   if (!areaSelection && trimmed.length < 3) return {};
 
-  let payload: Record<string, unknown>;
-  if (
-    areaSelection?.type === 'radius' &&
-    areaSelection.radiusKm <= 50 &&
-    category === 'all' &&
-    !trimmed
-  ) {
-    payload = {
+  const payloads: Array<Record<string, unknown>> = [];
+
+  if (areaSelection && category === 'all' && !trimmed) {
+    const circle = areaToCircle(areaSelection);
+    const bounds = areaToBounds(areaSelection);
+
+    // Bucket 1 (Nearby Search Enterprise — 1,000 free/mo): top 20 most popular landmarks/lakes/spas/castles
+    payloads.push({
       mode: 'nearby',
-      lat: areaSelection.center[0],
-      lng: areaSelection.center[1],
-      radiusMeters: Math.round(areaSelection.radiusKm * 1000),
+      lat: circle.lat,
+      lng: circle.lng,
+      radiusMeters: Math.round(Math.min(50, circle.radiusKm) * 1000),
       lang,
-    };
+    });
+
+    // Bucket 2 (Text Search Enterprise — separate 1,000 free/mo): top 20 castles, palaces & abbeys in bounds
+    if (candidateSpots.length >= 12) {
+      payloads.push({
+        mode: 'text',
+        textQuery: lang === 'de' ? 'Burg Schloss Kloster' : 'castle palace monastery',
+        lang,
+        strictBounds: true,
+        bounds,
+      });
+    }
   } else {
     const baseQuery = CATEGORY_PROXY_QUERIES[lang][category];
     const textQuery = trimmed
@@ -187,43 +273,56 @@ export async function fetchLiveAreaRatings(params: {
         ? `${trimmed} Deutschland`
         : `${trimmed} ${baseQuery}`
       : baseQuery;
-    payload = {
+    payloads.push({
       mode: 'text',
       textQuery,
       lang,
       strictBounds: !trimmed,
       bounds: areaSelection ? areaToBounds(areaSelection) : undefined,
-    };
+    });
   }
 
-  const resp = await fetch(`${proxyUrl}/places`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
+  const settled = await Promise.allSettled(payloads.map((p) => callProxy(proxyUrl, p)));
+  const liveById = new Map<string, ProxyPlace>();
+  let anySucceeded = false;
+  let firstErr: unknown = null;
 
-  if (!resp.ok) {
+  for (const res of settled) {
+    if (res.status === 'fulfilled') {
+      anySucceeded = true;
+      for (const p of res.value) {
+        if (p?.id && p.rating > 0) liveById.set(p.id, p);
+      }
+    } else if (!firstErr) {
+      firstErr = res.reason;
+    }
+  }
+
+  if (!anySucceeded && firstErr) {
     // Throw so caller latches the failed key and halts without auto-retrying (429/403/400 guardrail)
-    throw new Error(`Proxy HTTP ${resp.status}`);
+    throw firstErr;
   }
 
-  const json = (await resp.json()) as { ok?: boolean; places?: ProxyPlace[] };
-  const livePlaces = Array.isArray(json.places) ? json.places : [];
+  const livePlaces = Array.from(liveById.values());
   if (livePlaces.length === 0) return {};
 
   const patches: Record<string, LiveRatingPatch> = {};
 
   for (const spot of candidateSpots) {
     let best: ProxyPlace | null = null;
-    let bestDist = Infinity;
+    let bestScore = Infinity;
 
     for (const lp of livePlaces) {
       const distKm = haversineKm(spot.lat, spot.lng, lp.lat, lp.lng);
-      if (distKm > 0.65) continue;
-      const nameMatch = namesShareToken(spot.name, lp.name);
-      if ((nameMatch && distKm <= 0.65) || distKm <= 0.12) {
-        if (distKm < bestDist) {
-          bestDist = distKm;
+      if (distKm > 3.2) continue;
+
+      const nameMatch = namesMatchWell(spot.name, lp.name);
+      // Allow wider radius (<= 3.0 km) when distinctive name matches (lakes, big parks, castle parking vs peak),
+      // or strict co-location (<= 0.30 km) when Google uses a venue/commercial name at the exact same spot
+      if ((nameMatch && distKm <= 3.0) || distKm <= 0.3) {
+        const score = nameMatch ? distKm * 0.25 : distKm + 0.5;
+        if (score < bestScore) {
+          bestScore = score;
           best = lp;
         }
       }

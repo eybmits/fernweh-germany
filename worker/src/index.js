@@ -34,6 +34,7 @@ const DEFAULT_ALLOWED_ORIGINS = [
 ];
 
 // Valid Table A primary types covering Germany's castles, lakes, scenic viewpoints, spas, parks & attractions
+// (Excludes generic commercial breweries/garden stores so real landmarks fill all 20 slots)
 const ALL_NEARBY_PRIMARY_TYPES = [
   'castle',
   'historical_landmark',
@@ -57,15 +58,15 @@ const ALL_NEARBY_PRIMARY_TYPES = [
   'zoo',
   'aquarium',
   'botanical_garden',
-  'garden',
   'winery',
   'vineyard',
-  'brewery',
 ];
 
-// Soft in-isolate daily guard (pair with hard daily quota cap in Google Cloud Console for $0 guarantee)
+// Separate per-SKU soft daily guards (Google grants 1,000 free calls/mo EACH for Nearby & Text Search;
+// paired with hard 30/day quotas per SKU in Google Cloud Console for $0.00/mo guarantee)
 let counterDay = '';
-let dailyRequests = 0;
+let dailyNearby = 0;
+let dailyText = 0;
 
 function getAllowedOrigins(env) {
   if (env.ALLOWED_ORIGINS && typeof env.ALLOWED_ORIGINS === 'string') {
@@ -120,8 +121,9 @@ export default {
           ok: true,
           configured: Boolean(env.GOOGLE_MAPS_API_KEY),
           day: today,
-          isolateCount: counterDay === today ? dailyRequests : 0,
-          dailyLimit: limit,
+          nearbyCount: counterDay === today ? dailyNearby : 0,
+          textCount: counterDay === today ? dailyText : 0,
+          dailyLimitPerSku: limit,
         },
         200,
         origin,
@@ -142,22 +144,6 @@ export default {
       return jsonResponse({ ok: false, error: 'Server API key not configured' }, 503, origin, allowed);
     }
 
-    // Check daily free-tier safeguard
-    const today = new Date().toISOString().slice(0, 10);
-    if (counterDay !== today) {
-      counterDay = today;
-      dailyRequests = 0;
-    }
-    const dailyLimit = Math.max(1, Math.min(32, Number(env.DAILY_QUOTA_LIMIT || 28)));
-    if (dailyRequests >= dailyLimit) {
-      return jsonResponse(
-        { ok: false, error: 'Daily free-tier limit reached', quotaLimited: true },
-        429,
-        origin,
-        allowed
-      );
-    }
-
     let body;
     try {
       body = await request.json();
@@ -167,6 +153,23 @@ export default {
 
     const mode = body.mode === 'nearby' ? 'nearby' : 'text';
     const languageCode = body.lang === 'en' ? 'en' : 'de';
+
+    // Check per-SKU daily free-tier safeguard (28/day Nearby + 28/day Text = strictly under 1,000 free/mo each)
+    const today = new Date().toISOString().slice(0, 10);
+    if (counterDay !== today) {
+      counterDay = today;
+      dailyNearby = 0;
+      dailyText = 0;
+    }
+    const dailyLimit = Math.max(1, Math.min(30, Number(env.DAILY_QUOTA_LIMIT || 28)));
+    if ((mode === 'nearby' && dailyNearby >= dailyLimit) || (mode === 'text' && dailyText >= dailyLimit)) {
+      return jsonResponse(
+        { ok: false, error: 'Daily free-tier limit reached', quotaLimited: true },
+        429,
+        origin,
+        allowed
+      );
+    }
 
     let endpoint = PLACES_TEXT_URL;
     let googlePayload;
@@ -236,7 +239,8 @@ export default {
       }
     }
 
-    dailyRequests += 1;
+    if (mode === 'nearby') dailyNearby += 1;
+    else dailyText += 1;
 
     const upstream = await fetch(endpoint, {
       method: 'POST',
