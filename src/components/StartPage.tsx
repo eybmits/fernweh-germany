@@ -383,7 +383,7 @@ export function StartPage({
             )}
           </h1>
 
-          {/* Tactile Editorial Pill Switcher (No Sterile 01/02/03 List) */}
+          {/* Tactile Editorial Pill Switcher */}
           <div className="mt-7 flex flex-wrap gap-2 sm:mt-9">
             {pillLabels.map((label, idx) => {
               const active = step === idx;
@@ -392,20 +392,13 @@ export function StartPage({
                   key={label}
                   type="button"
                   onClick={() => handleSelectStep(idx as 0 | 1 | 2)}
-                  className={`relative overflow-hidden rounded-full border px-4 py-2 text-[12.5px] font-medium transition sm:text-[13px] ${
+                  className={`rounded-full border px-4 py-2 text-[12.5px] font-medium transition-colors duration-300 sm:text-[13px] ${
                     active
                       ? 'border-[#18241E] bg-[#18241E] text-[#F6F3EC] shadow-sm'
                       : 'border-[#18241E]/20 bg-[#FBF8F1]/65 text-[#4A554E] hover:border-[#18241E]/45 hover:text-[#18241E]'
                   }`}
                 >
-                  <span>{label}</span>
-                  {active && (
-                    <span
-                      key={`pill-prog-${step}-${stepNonce}`}
-                      className="animate-progress-fill pointer-events-none absolute right-0 bottom-0 left-0 h-[2px] bg-[#E39B7E]/85"
-                      style={{ animationDuration: `${STEP_DURATIONS_MS[idx]}ms` }}
-                    />
-                  )}
+                  {label}
                 </button>
               );
             })}
