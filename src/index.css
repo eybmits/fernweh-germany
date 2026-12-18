@@ -48,11 +48,22 @@
   background: #edf1f5;
 }
 
+/* Calm, Apple-Maps-like muted cartography on standard map tiles (disabled in satellite mode) */
+.map-muted-tiles .leaflet-tile-pane {
+  filter: saturate(0.68) contrast(0.95) brightness(1.03);
+}
+
+/* Smooth horizontal right-edge fade for scrollable category tabs */
+.scroll-fade-x {
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 88%, transparent 100%);
+}
+
 .leaflet-control-zoom {
-  border: 1px solid rgba(11, 13, 18, 0.08) !important;
-  border-radius: 9999px !important;
+  border: 1px solid rgba(17, 19, 24, 0.08) !important;
+  border-radius: 12px !important;
   overflow: hidden;
-  box-shadow: 0 4px 16px rgba(11, 13, 18, 0.1) !important;
+  box-shadow: 0 2px 12px rgba(17, 19, 24, 0.08) !important;
 }
 
 .leaflet-control-zoom a {
@@ -151,9 +162,23 @@
   }
 }
 
+@keyframes progressFillY {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
 .animate-progress-fill {
   transform-origin: left;
   animation: progressFill linear forwards;
+}
+
+.animate-progress-fill-y {
+  transform-origin: top;
+  animation: progressFillY linear forwards;
 }
 
 .animate-gentle-pop {

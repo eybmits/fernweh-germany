@@ -18,14 +18,18 @@ import type {
   Spot,
 } from './types';
 import { CATEGORIES, CATEGORY_LIST } from './data/presets';
-import { formatAnnualReaders, formatReviewCount, isSpotInArea, rankSpots } from './utils/ranking';
+import {
+  formatAnnualReaders,
+  formatReviewCount,
+  isSpotInArea,
+  rankSpots,
+} from './utils/ranking';
 import { loadGermanyAtlas } from './utils/atlasLoader';
 import { StartPage } from './components/StartPage';
 import { MapCanvas } from './components/MapCanvas';
 import { BilderbuchDeck } from './components/BilderbuchDeck';
 import { SavedDrawer } from './components/SavedDrawer';
 import { SpotPhoto } from './components/SpotPhoto';
-import { CategoryIcon } from './components/CategoryIcon';
 
 const LS_SAVED = 'fernweh_de_saved_v2';
 
@@ -70,7 +74,6 @@ export default function App() {
 
   const savedIds = useMemo(() => new Set(savedIdsList), [savedIdsList]);
 
-  // Preload all 10,000 spots immediately while StartPage is visible so entering is instant
   useEffect(() => {
     let active = true;
     loadGermanyAtlas()
@@ -217,386 +220,400 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-white text-[#0B0D12]">
-      {/* Modern Minimal Top Navigation */}
-      <header className="z-[600] flex h-14 shrink-0 items-center justify-between gap-4 border-b border-[#EEF0F4] bg-white px-4 sm:px-5">
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-white text-[#111318] md:flex-row">
+      {/* Mobile Compact Header */}
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#EFEFEF] bg-white px-4 py-2.5 md:hidden">
         <button
           type="button"
           onClick={() => setShowStart(true)}
-          title="Back to overview"
-          className="shrink-0 text-[18px] font-bold tracking-[-0.035em] text-[#0B0D12] transition hover:opacity-70"
+          className="text-[17px] font-semibold tracking-[-0.03em] text-[#111318]"
         >
-          fernweh<span className="text-[#94A3B8]">.de</span>
+          fernweh
         </button>
 
-        <div className="relative max-w-md flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-3.5 w-3.5 -translate-y-1/2 text-[#8A91A0]" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search castles, salt mines, distilleries, spas, lakes, cities…"
-            className="h-9.5 w-full rounded-full bg-[#F4F5F7] pr-9 pl-9.5 text-[13px] text-[#0B0D12] outline-none transition placeholder:text-[#8A91A0] focus:bg-white focus:ring-1 focus:ring-[#0B0D12]"
-          />
-          {searchQuery && (
+        <div className="flex items-center gap-2">
+          <div className="flex rounded-full bg-[#F3F4F6] p-0.5">
             <button
               type="button"
-              onClick={() => setSearchQuery('')}
-              aria-label="Clear search"
-              className="absolute top-1/2 right-3 -translate-y-1/2 text-[#6B7280] hover:text-[#0B0D12]"
+              onClick={() => setMobilePane('grid')}
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium ${
+                mobilePane === 'grid' ? 'bg-white text-[#111318] shadow-xs' : 'text-[#6B7280]'
+              }`}
             >
-              <X className="h-3.5 w-3.5" />
+              <List className="h-3 w-3" />
+              List
             </button>
-          )}
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            disabled={rankedSpots.length === 0}
-            onClick={() => {
-              setBilderbuchStartIdx(0);
-              setBilderbuchOpen(true);
-            }}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#0B0D12] px-4 text-xs font-medium text-white transition hover:bg-[#232733] disabled:opacity-40"
-          >
-            <BookOpen className="h-3.5 w-3.5" />
-            <span>Bilderbuch</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setMobilePane('map')}
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium ${
+                mobilePane === 'map' ? 'bg-white text-[#111318] shadow-xs' : 'text-[#6B7280]'
+              }`}
+            >
+              <MapIcon className="h-3 w-3" />
+              Map
+            </button>
+          </div>
 
           <button
             type="button"
             onClick={() => setSavedOpen((o) => !o)}
-            className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition ${
-              savedOpen || savedIds.size > 0
-                ? 'border-[#0B0D12] bg-[#F7F8FA] text-[#0B0D12]'
-                : 'border-[#E6E8EE] bg-white text-[#5B6270] hover:border-[#0B0D12] hover:text-[#0B0D12]'
-            }`}
+            className="inline-flex h-8 items-center gap-1 rounded-full bg-[#F3F4F6] px-2.5 text-xs font-medium text-[#111318]"
           >
-            <Heart
-              className={`h-3.5 w-3.5 ${savedIds.size > 0 ? 'fill-[#0B0D12] text-[#0B0D12]' : ''}`}
-            />
+            <Heart className={`h-3.5 w-3.5 ${savedIds.size > 0 ? 'fill-[#111318]' : ''}`} />
             <span className="tabular-nums">{savedIds.size}</span>
           </button>
         </div>
-      </header>
-
-      {/* Mobile Grid / Map Toggle */}
-      <div className="flex shrink-0 items-center justify-between border-b border-[#EEF0F4] bg-white px-4 py-2 md:hidden">
-        <span className="text-xs font-medium text-[#6B7280] tabular-nums">
-          {rankedSpots.length.toLocaleString()} places
-        </span>
-        <div className="flex rounded-full bg-[#F4F5F7] p-0.5">
-          <button
-            type="button"
-            onClick={() => setMobilePane('grid')}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${
-              mobilePane === 'grid' ? 'bg-white text-[#0B0D12] shadow-xs' : 'text-[#6B7280]'
-            }`}
-          >
-            <List className="h-3.5 w-3.5" />
-            Photos
-          </button>
-          <button
-            type="button"
-            onClick={() => setMobilePane('map')}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${
-              mobilePane === 'map' ? 'bg-white text-[#0B0D12] shadow-xs' : 'text-[#6B7280]'
-            }`}
-          >
-            <MapIcon className="h-3.5 w-3.5" />
-            Map
-          </button>
-        </div>
       </div>
 
-      {/* Main Split Workspace */}
-      <div className="relative flex min-h-0 flex-1 overflow-hidden">
-        {/* Left Clean Visual Gallery Panel */}
-        <section
-          className={`${
-            mobilePane === 'grid' ? 'flex' : 'hidden md:flex'
-          } h-full w-full shrink-0 flex-col border-r border-[#EEF0F4] bg-white md:w-[440px] lg:w-[488px]`}
-        >
-          {/* Single Airy Category Pill Row */}
-          <div className="no-scrollbar flex shrink-0 items-center gap-1.5 overflow-x-auto border-b border-[#F1F3F6] px-4 py-2.5">
+      {/* Left Clean Self-Contained Panel (Zero Stretched Full-Width Header Bar!) */}
+      <aside
+        className={`${
+          mobilePane === 'grid' ? 'flex' : 'hidden md:flex'
+        } z-[500] h-full w-full shrink-0 flex-col border-r border-[#EFEFEF] bg-white md:w-[436px] lg:w-[476px]`}
+      >
+        {/* Top Row inside Sidebar: Brand + Bilderbuch + Saved */}
+        <div className="hidden items-center justify-between px-5 pt-4 pb-3 md:flex">
+          <button
+            type="button"
+            onClick={() => setShowStart(true)}
+            title="Back to start"
+            className="text-[19px] font-semibold tracking-[-0.035em] text-[#111318] transition hover:opacity-65"
+          >
+            fernweh
+          </button>
+
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setActiveCategory('all')}
-              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                activeCategory === 'all'
-                  ? 'bg-[#0B0D12] text-white'
-                  : 'text-[#5B6270] hover:bg-[#F4F5F7] hover:text-[#0B0D12]'
+              disabled={rankedSpots.length === 0}
+              onClick={() => {
+                setBilderbuchStartIdx(0);
+                setBilderbuchOpen(true);
+              }}
+              className="inline-flex h-8.5 items-center gap-1.5 rounded-lg bg-[#111318] px-3 text-xs font-medium text-white transition hover:bg-[#272A34] disabled:opacity-35"
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              <span>Bilderbuch</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSavedOpen((o) => !o)}
+              aria-label={`Saved places (${savedIds.size})`}
+              className={`inline-flex h-8.5 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition ${
+                savedOpen || savedIds.size > 0
+                  ? 'bg-[#F3F4F6] text-[#111318]'
+                  : 'text-[#6B7280] hover:bg-[#F3F4F6] hover:text-[#111318]'
               }`}
             >
-              All
+              <Heart
+                className={`h-3.5 w-3.5 ${savedIds.size > 0 ? 'fill-[#111318] text-[#111318]' : ''}`}
+              />
+              {savedIds.size > 0 && <span className="tabular-nums">{savedIds.size}</span>}
             </button>
-            {CATEGORY_LIST.map((cat) => {
-              const active = activeCategory === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setActiveCategory(active ? 'all' : cat.id)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                    active
-                      ? 'bg-[#0B0D12] text-white'
-                      : 'text-[#5B6270] hover:bg-[#F4F5F7] hover:text-[#0B0D12]'
-                  }`}
-                >
-                  <CategoryIcon category={cat.id} className="h-3.5 w-3.5 opacity-80" />
-                  <span>{cat.shortLabel}</span>
-                </button>
-              );
-            })}
           </div>
+        </div>
 
-          {/* Scrollable Visual Feed (Inline Sort Header + Borderless Photo Cards) */}
-          <div className="flex-1 overflow-y-auto px-4 pt-3 pb-6">
-            {/* Inline Minimal Sort Controls */}
-            <div className="relative mb-3.5 flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-[#6B7280] tabular-nums">
-                {rankedSpots.length.toLocaleString()} places
-              </span>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setRatedOnly((v) => !v)}
-                  title="Show only star-rated highlights"
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
-                    ratedOnly
-                      ? 'bg-[#0B0D12] text-white'
-                      : 'bg-[#F4F5F7] text-[#5B6270] hover:text-[#0B0D12]'
-                  }`}
-                >
-                  <Star
-                    className={`h-2.5 w-2.5 ${
-                      ratedOnly ? 'fill-[#F59E0B] text-[#F59E0B]' : 'text-[#8A91A0]'
-                    }`}
-                  />
-                  <span>★ Only</span>
-                </button>
-
-                <div className="inline-flex rounded-full bg-[#F4F5F7] p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setSortMode('stars_x_reviews')}
-                    className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
-                      sortMode === 'stars_x_reviews'
-                        ? 'bg-white text-[#0B0D12] shadow-xs'
-                        : 'text-[#6B7280] hover:text-[#0B0D12]'
-                    }`}
-                  >
-                    Consensus
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSortMode('stars')}
-                    className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
-                      sortMode === 'stars'
-                        ? 'bg-white text-[#0B0D12] shadow-xs'
-                        : 'text-[#6B7280] hover:text-[#0B0D12]'
-                    }`}
-                  >
-                    Stars only
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setRankingInfoOpen((v) => !v)}
-                  aria-label="How ranking works"
-                  className="flex h-6.5 w-6.5 items-center justify-center rounded-full text-[#8A91A0] transition hover:bg-[#F4F5F7] hover:text-[#0B0D12]"
-                >
-                  <Info className="h-3.5 w-3.5" />
-                </button>
-              </div>
-
-              {rankingInfoOpen && (
-                <div className="absolute top-9 right-0 z-30 w-76 rounded-2xl border border-[#E6E8EE] bg-white p-3.5 text-xs leading-relaxed text-[#5B6270] shadow-xl shadow-black/10">
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-[#0B0D12]">How ranking works</span>
-                    <button
-                      type="button"
-                      onClick={() => setRankingInfoOpen(false)}
-                      className="rounded-full p-0.5 text-[#8A91A0] hover:text-[#0B0D12]"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                  <p className="mt-1.5">
-                    <strong className="font-semibold text-[#0B0D12]">Consensus:</strong> Bayesian
-                    star score × log(reviews) for rated highlights — rewards both high stars and
-                    massive agreement.
-                  </p>
-                  <p className="mt-1.5">
-                    <strong className="font-semibold text-[#0B0D12]">Stars only:</strong> Pure
-                    star rating order (4.9★ down) to surface quieter hidden gems.
-                  </p>
-                  <p className="mt-1.5">
-                    <strong className="font-semibold text-[#0B0D12]">↗ /yr badge:</strong> Real
-                    German Wikipedia annual readership across all 10,000 landmarks (never fake
-                    stars). Toggle <strong>★ Only</strong> to view star-rated places exclusively.
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {loading ? (
-              <div className="grid grid-cols-2 gap-x-3.5 gap-y-5">
-                {[1, 2, 3, 4, 5, 6].map((n) => (
-                  <div key={n}>
-                    <div className="aspect-[4/3] animate-pulse rounded-2xl bg-[#F2F4F7]" />
-                    <div className="mt-2 h-3.5 w-3/4 animate-pulse rounded bg-[#F2F4F7]" />
-                    <div className="mt-1.5 h-3 w-1/2 animate-pulse rounded bg-[#F2F4F7]" />
-                  </div>
-                ))}
-              </div>
-            ) : rankedSpots.length === 0 ? (
-              <div className="mt-16 text-center">
-                <p className="text-sm font-semibold text-[#0B0D12]">No places in this selection</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveCategory('all');
-                    setAreaSelection(null);
-                    setSearchQuery('');
-                    setRatedOnly(false);
-                  }}
-                  className="mt-3 rounded-full bg-[#0B0D12] px-4 py-2 text-xs font-medium text-white"
-                >
-                  Reset filters
-                </button>
-              </div>
-            ) : (
-              <>
-                {/* Borderless Modern 2-Column Photo Grid */}
-                <div className="grid grid-cols-2 gap-x-3.5 gap-y-5">
-                  {rankedSpots.slice(0, visibleCount).map((spot, idx) => {
-                    const isSaved = savedIds.has(spot.id);
-                    return (
-                      <article
-                        key={spot.id}
-                        onMouseEnter={() => setHoveredSpotId(spot.id)}
-                        onMouseLeave={() => setHoveredSpotId(null)}
-                        onClick={() => {
-                          setBilderbuchStartIdx(idx);
-                          setBilderbuchOpen(true);
-                        }}
-                        className="group cursor-pointer"
-                      >
-                        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[#F2F4F7]">
-                          <SpotPhoto spot={spot} className="h-full w-full" />
-
-                          {spot.rating > 0 ? (
-                            <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-black/68 px-2 py-0.5 text-[11px] font-medium text-white tabular-nums backdrop-blur-md">
-                              <Star className="h-2.5 w-2.5 fill-[#F59E0B] text-[#F59E0B]" />
-                              <span>{spot.rating.toFixed(1)}</span>
-                              {spot.reviewCount > 0 && (
-                                <span className="text-white/70">
-                                  · {formatReviewCount(spot.reviewCount)}
-                                </span>
-                              )}
-                            </span>
-                          ) : spot.wikiViews && spot.wikiViews > 0 ? (
-                            <span
-                              title={`${spot.wikiViews.toLocaleString()} annual German Wikipedia readers`}
-                              className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-black/58 px-2 py-0.5 text-[11px] font-medium text-white/95 tabular-nums backdrop-blur-md"
-                            >
-                              <TrendingUp className="h-2.5 w-2.5 text-white/80" />
-                              <span>{formatAnnualReaders(spot.wikiViews)}</span>
-                            </span>
-                          ) : spot.wikiSitelinks && spot.wikiSitelinks > 0 ? (
-                            <span
-                              title={`Featured in ${spot.wikiSitelinks} Wikipedia languages`}
-                              className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-medium text-white/90 tabular-nums backdrop-blur-md"
-                            >
-                              <TrendingUp className="h-2.5 w-2.5 text-white/75" />
-                              <span>{spot.wikiSitelinks} langs</span>
-                            </span>
-                          ) : null}
-
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleToggleSave(spot.id);
-                            }}
-                            aria-label={isSaved ? 'Unsave' : 'Save'}
-                            className={`absolute top-2.5 right-2.5 flex h-7.5 w-7.5 items-center justify-center rounded-full backdrop-blur-md transition ${
-                              isSaved
-                                ? 'bg-[#0B0D12] text-white'
-                                : 'bg-white/88 text-[#0B0D12] opacity-90 hover:bg-white hover:opacity-100'
-                            }`}
-                          >
-                            <Heart className={`h-3.5 w-3.5 ${isSaved ? 'fill-white' : ''}`} />
-                          </button>
-                        </div>
-
-                        <div className="mt-2 px-0.5">
-                          <h3 className="truncate text-[13px] font-semibold tracking-[-0.01em] text-[#0B0D12]">
-                            {spot.name}
-                          </h3>
-                          <p className="mt-0.5 truncate text-xs text-[#6B7280]">{spot.city}</p>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-
-                {rankedSpots.length > visibleCount && (
-                  <button
-                    type="button"
-                    onClick={() => setVisibleCount((c) => c + 40)}
-                    className="mt-6 w-full rounded-full border border-[#E2E5EC] bg-white py-2.5 text-xs font-medium text-[#0B0D12] transition hover:border-[#0B0D12] hover:bg-[#F7F8FA]"
-                  >
-                    Show more ({visibleCount.toLocaleString()} of{' '}
-                    {rankedSpots.length.toLocaleString()})
-                  </button>
-                )}
-              </>
+        {/* Clean Soft Search Input */}
+        <div className="px-5 pt-3 pb-2.5 md:pt-0">
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9CA3AF]" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search castles, lakes, salt mines, spas, cities…"
+              className="h-10 w-full rounded-xl bg-[#F3F4F6] pr-9 pl-10 text-[13px] text-[#111318] outline-none transition placeholder:text-[#9CA3AF] focus:bg-[#F8F9FB] focus:shadow-[0_0_0_2px_rgba(17,19,24,0.08)]"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-0.5 text-[#9CA3AF] hover:text-[#111318]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
             )}
           </div>
-        </section>
+        </div>
 
-        {/* Full-Bleed 60fps Map */}
-        <main
-          className={`${mobilePane === 'map' ? 'block' : 'hidden md:block'} relative h-full flex-1`}
-        >
-          <MapCanvas
-            spots={rankedSpots}
-            savedSpots={savedSpots}
-            savedIds={savedIds}
-            hoveredSpotId={hoveredSpotId}
-            focusTarget={focusTarget}
-            drawTool={drawTool}
-            areaSelection={areaSelection}
-            onToggleSave={(id) => handleToggleSave(id)}
-            onOpenSpotInBilderbuch={handleOpenSpotInBilderbuch}
-            onDrawToolChange={setDrawTool}
-            onAreaSelectionChange={setAreaSelection}
-            onUseGpsForRadius={handleUseGpsForRadius}
-            onOpenBilderbuch={() => {
-              setBilderbuchStartIdx(0);
-              setBilderbuchOpen(true);
-            }}
-          />
-        </main>
+        {/* Minimalist Airbnb-Style Underline Category Tabs with Smooth Fade Edge */}
+        <div className="scroll-fade-x no-scrollbar flex shrink-0 items-center gap-5 overflow-x-auto border-b border-[#EFEFEF] px-5">
+          <button
+            type="button"
+            onClick={() => setActiveCategory('all')}
+            className={`relative shrink-0 py-2.5 text-[12.5px] font-medium transition ${
+              activeCategory === 'all' ? 'text-[#111318]' : 'text-[#717784] hover:text-[#111318]'
+            }`}
+          >
+            All
+            {activeCategory === 'all' && (
+              <span className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-[#111318]" />
+            )}
+          </button>
 
-        {/* Clean Saved Drawer */}
-        <SavedDrawer
-          isOpen={savedOpen}
+          {CATEGORY_LIST.map((cat) => {
+            const active = activeCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setActiveCategory(active ? 'all' : cat.id)}
+                className={`relative shrink-0 py-2.5 text-[12.5px] font-medium transition ${
+                  active ? 'text-[#111318]' : 'text-[#717784] hover:text-[#111318]'
+                }`}
+              >
+                {cat.shortLabel}
+                {active && (
+                  <span className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-[#111318]" />
+                )}
+              </button>
+            );
+          })}
+          <span className="w-4 shrink-0" aria-hidden="true" />
+        </div>
+
+        {/* Scrollable Photo Feed */}
+        <div className="flex-1 overflow-y-auto px-5 pt-3.5 pb-6">
+          {/* Quiet Inline Count & Understated Ranking Controls */}
+          <div className="relative mb-4 flex items-center justify-between gap-2 text-xs">
+            <span className="text-[#717784] tabular-nums">
+              {rankedSpots.length.toLocaleString()} places
+            </span>
+
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setSortMode('stars_x_reviews')}
+                className={`transition ${
+                  sortMode === 'stars_x_reviews'
+                    ? 'font-semibold text-[#111318]'
+                    : 'text-[#8A909E] hover:text-[#111318]'
+                }`}
+              >
+                Consensus
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSortMode('stars')}
+                className={`transition ${
+                  sortMode === 'stars'
+                    ? 'font-semibold text-[#111318]'
+                    : 'text-[#8A909E] hover:text-[#111318]'
+                }`}
+              >
+                Stars
+              </button>
+
+              <span className="h-3 w-px bg-[#E5E7EB]" />
+
+              <button
+                type="button"
+                onClick={() => setRatedOnly((v) => !v)}
+                className={`inline-flex items-center gap-1 transition ${
+                  ratedOnly
+                    ? 'font-semibold text-[#111318]'
+                    : 'text-[#8A909E] hover:text-[#111318]'
+                }`}
+              >
+                <Star
+                  className={`h-3 w-3 ${
+                    ratedOnly ? 'fill-[#F59E0B] text-[#F59E0B]' : 'text-[#9CA3AF]'
+                  }`}
+                />
+                <span>Rated</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setRankingInfoOpen((v) => !v)}
+                aria-label="How ranking works"
+                className="text-[#9CA3AF] transition hover:text-[#111318]"
+              >
+                <Info className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            {rankingInfoOpen && (
+              <div className="absolute top-7 right-0 z-30 w-72 rounded-2xl border border-[#ECEEF2] bg-white p-4 text-xs leading-relaxed text-[#5B6270] shadow-[0_16px_40px_rgba(17,19,24,0.12)]">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-[#111318]">Ranking</span>
+                  <button
+                    type="button"
+                    onClick={() => setRankingInfoOpen(false)}
+                    className="rounded-full p-0.5 text-[#9CA3AF] hover:text-[#111318]"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <p className="mt-2">
+                  <strong className="font-semibold text-[#111318]">Consensus:</strong> Bayesian
+                  star score × log(reviews) — rewards high stars backed by broad agreement.
+                </p>
+                <p className="mt-1.5">
+                  <strong className="font-semibold text-[#111318]">Stars:</strong> Pure star order
+                  (4.9★ down) for quieter gems.
+                </p>
+                <p className="mt-1.5">
+                  <strong className="font-semibold text-[#111318]">↗ /yr:</strong> Real German
+                  Wikipedia annual readership across all 10,000 landmarks.
+                </p>
+              </div>
+            )}
+          </div>
+
+          {loading ? (
+            <div className="grid grid-cols-2 gap-x-4 gap-y-5">
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <div key={n}>
+                  <div className="aspect-[4/3] animate-pulse rounded-2xl bg-[#F3F4F6]" />
+                  <div className="mt-2.5 h-3.5 w-3/4 animate-pulse rounded bg-[#F3F4F6]" />
+                  <div className="mt-1.5 h-3 w-1/2 animate-pulse rounded bg-[#F3F4F6]" />
+                </div>
+              ))}
+            </div>
+          ) : rankedSpots.length === 0 ? (
+            <div className="mt-16 text-center">
+              <p className="text-sm font-medium text-[#111318]">No places match this filter</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveCategory('all');
+                  setAreaSelection(null);
+                  setSearchQuery('');
+                  setRatedOnly(false);
+                }}
+                className="mt-3 rounded-full bg-[#111318] px-4 py-2 text-xs font-medium text-white"
+              >
+                Reset
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-5">
+                {rankedSpots.slice(0, visibleCount).map((spot, idx) => {
+                  const isSaved = savedIds.has(spot.id);
+                  return (
+                    <article
+                      key={spot.id}
+                      onMouseEnter={() => setHoveredSpotId(spot.id)}
+                      onMouseLeave={() => setHoveredSpotId(null)}
+                      onClick={() => {
+                        setBilderbuchStartIdx(idx);
+                        setBilderbuchOpen(true);
+                      }}
+                      className="group cursor-pointer"
+                    >
+                      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[#F3F4F6]">
+                        <SpotPhoto spot={spot} className="h-full w-full" />
+
+                        {spot.rating > 0 ? (
+                          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-black/62 px-2 py-0.5 text-[10.5px] font-medium text-white tabular-nums backdrop-blur-md">
+                            <Star className="h-2.5 w-2.5 fill-[#F59E0B] text-[#F59E0B]" />
+                            <span>{spot.rating.toFixed(1)}</span>
+                            {spot.reviewCount > 0 && (
+                              <span className="text-white/70">
+                                · {formatReviewCount(spot.reviewCount)}
+                              </span>
+                            )}
+                          </span>
+                        ) : spot.wikiViews && spot.wikiViews > 0 ? (
+                          <span
+                            title={`${spot.wikiViews.toLocaleString()} annual German Wikipedia readers`}
+                            className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-black/52 px-2 py-0.5 text-[10.5px] font-medium text-white/95 tabular-nums backdrop-blur-md"
+                          >
+                            <TrendingUp className="h-2.5 w-2.5 text-white/80" />
+                            <span>{formatAnnualReaders(spot.wikiViews)}</span>
+                          </span>
+                        ) : spot.wikiSitelinks && spot.wikiSitelinks > 0 ? (
+                          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-black/50 px-2 py-0.5 text-[10.5px] font-medium text-white/90 tabular-nums backdrop-blur-md">
+                            <TrendingUp className="h-2.5 w-2.5 text-white/75" />
+                            <span>{spot.wikiSitelinks} langs</span>
+                          </span>
+                        ) : null}
+
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleToggleSave(spot.id);
+                          }}
+                          aria-label={isSaved ? 'Unsave' : 'Save'}
+                          className={`absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-full backdrop-blur-md transition ${
+                            isSaved
+                              ? 'bg-[#111318] text-white'
+                              : 'bg-white/85 text-[#111318] opacity-0 group-hover:opacity-100 hover:bg-white'
+                          }`}
+                        >
+                          <Heart className={`h-3.5 w-3.5 ${isSaved ? 'fill-white' : ''}`} />
+                        </button>
+                      </div>
+
+                      <div className="mt-2">
+                        <h3 className="truncate text-[13px] font-medium tracking-[-0.01em] text-[#111318]">
+                          {spot.name}
+                        </h3>
+                        <p className="mt-0.5 truncate text-[12px] text-[#717784]">{spot.city}</p>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+
+              {rankedSpots.length > visibleCount && (
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((c) => c + 40)}
+                  className="mt-6 w-full rounded-xl bg-[#F3F4F6] py-2.5 text-xs font-medium text-[#111318] transition hover:bg-[#E7E9EE]"
+                >
+                  Show more ({visibleCount.toLocaleString()} of{' '}
+                  {rankedSpots.length.toLocaleString()})
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      </aside>
+
+      {/* Right 100% Full-Bleed Top-to-Bottom Map */}
+      <main
+        className={`${mobilePane === 'map' ? 'block' : 'hidden md:block'} relative min-h-0 flex-1`}
+      >
+        <MapCanvas
+          spots={rankedSpots}
           savedSpots={savedSpots}
-          onClose={() => setSavedOpen(false)}
-          onRemove={(id) => handleToggleSave(id)}
-          onClearAll={() => setSavedIdsList([])}
-          onFocusSpot={(spot) => {
-            setFocusTarget({ lat: spot.lat, lng: spot.lng, zoom: 11, nonce: Date.now() });
-            setMobilePane('map');
+          savedIds={savedIds}
+          hoveredSpotId={hoveredSpotId}
+          focusTarget={focusTarget}
+          drawTool={drawTool}
+          areaSelection={areaSelection}
+          onToggleSave={(id) => handleToggleSave(id)}
+          onOpenSpotInBilderbuch={handleOpenSpotInBilderbuch}
+          onDrawToolChange={setDrawTool}
+          onAreaSelectionChange={setAreaSelection}
+          onUseGpsForRadius={handleUseGpsForRadius}
+          onOpenBilderbuch={() => {
+            setBilderbuchStartIdx(0);
+            setBilderbuchOpen(true);
           }}
         />
-      </div>
+      </main>
+
+      {/* Clean Saved Drawer */}
+      <SavedDrawer
+        isOpen={savedOpen}
+        savedSpots={savedSpots}
+        onClose={() => setSavedOpen(false)}
+        onRemove={(id) => handleToggleSave(id)}
+        onClearAll={() => setSavedIdsList([])}
+        onFocusSpot={(spot) => {
+          setFocusTarget({ lat: spot.lat, lng: spot.lng, zoom: 11, nonce: Date.now() });
+          setMobilePane('map');
+        }}
+      />
 
       {/* Full-Screen Visual Bilderbuch */}
       <BilderbuchDeck
