@@ -5,7 +5,7 @@ interface CompactAtlasPayload {
   v: number;
   cats: CategoryId[];
   regs: Exclude<RegionId, 'all'>[];
-  p: [string, string];
+  p: string[];
   rows: Array<
     [
       string, // 0: id
@@ -25,15 +25,23 @@ interface CompactAtlasPayload {
   >;
 }
 
-function unpackUrl(packed: string, thumbPrefix: string, uploadPrefix: string): string {
+function unpackUrl(
+  packed: string,
+  thumbPrefix: string,
+  uploadPrefix: string,
+  flickrPrefix: string
+): string {
   if (!packed) return '';
   if (packed.startsWith('T:')) return thumbPrefix + packed.slice(2);
   if (packed.startsWith('U:')) return uploadPrefix + packed.slice(2);
+  if (packed.startsWith('F:')) return flickrPrefix + packed.slice(2);
   return packed;
 }
 
 export function decodeCompactAtlas(data: CompactAtlasPayload): Spot[] {
-  const [thumbPrefix, uploadPrefix] = data.p;
+  const thumbPrefix = data.p[0] || 'https://thumb.wikimedia.org/wikipedia/commons/thumb/';
+  const uploadPrefix = data.p[1] || 'https://upload.wikimedia.org/wikipedia/commons/';
+  const flickrPrefix = data.p[2] || 'https://live.staticflickr.com/';
   const { cats, regs, rows } = data;
 
   return rows.map((r) => {
@@ -49,7 +57,7 @@ export function decodeCompactAtlas(data: CompactAtlasPayload): Spot[] {
     const wikiSitelinks = r[9] || 0;
 
     const rawPhotos = Array.isArray(r[10]) ? r[10] : r[10] ? [r[10]] : [];
-    const photoUrls = rawPhotos.map((u) => unpackUrl(u, thumbPrefix, uploadPrefix));
+    const photoUrls = rawPhotos.map((u) => unpackUrl(u, thumbPrefix, uploadPrefix, flickrPrefix));
     const photoUrl = photoUrls[0] || '';
     const thumbUrl = photoUrl ? toFastThumbUrl(photoUrl) : '';
 

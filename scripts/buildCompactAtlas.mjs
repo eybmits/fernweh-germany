@@ -45,11 +45,13 @@ const REGIONS = [
 
 const THUMB_PREFIX = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/';
 const UPLOAD_PREFIX = 'https://upload.wikimedia.org/wikipedia/commons/';
+const FLICKR_PREFIX = 'https://live.staticflickr.com/';
 
 function packUrl(url) {
   if (!url) return '';
   if (url.startsWith(THUMB_PREFIX)) return `T:${url.slice(THUMB_PREFIX.length)}`;
   if (url.startsWith(UPLOAD_PREFIX)) return `U:${url.slice(UPLOAD_PREFIX.length)}`;
+  if (url.startsWith(FLICKR_PREFIX)) return `F:${url.slice(FLICKR_PREFIX.length)}`;
   return url;
 }
 
@@ -93,7 +95,7 @@ const payload = {
   v: 1,
   cats: CATEGORIES,
   regs: REGIONS,
-  p: [THUMB_PREFIX, UPLOAD_PREFIX],
+  p: [THUMB_PREFIX, UPLOAD_PREFIX, FLICKR_PREFIX],
   rows,
 };
 

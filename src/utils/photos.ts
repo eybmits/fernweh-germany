@@ -115,6 +115,10 @@ export function toFastThumbUrl(url: string): string {
   if (clean.includes('/thumb/') && /\/\d+px-/.test(clean)) {
     return clean.replace(/\/\d+px-/, '/500px-');
   }
+  // Flickr CDN fast 640px thumbnail for cards & filmstrip
+  if (clean.includes('live.staticflickr.com/') && /_b\.jpg$/i.test(clean)) {
+    return clean.replace(/_b\.jpg$/i, '_z.jpg');
+  }
   return clean;
 }
 
@@ -208,7 +212,7 @@ async function fetchWikipediaArticleGallery(
       const url =
         `https://${lang}.wikipedia.org/w/api.php?action=query&origin=*&format=json` +
         `&titles=${encodeURIComponent(title)}&redirects=1` +
-        `&generator=images&gimlimit=16&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=1280`;
+        `&generator=images&gimlimit=16&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=1920`;
       const resp = await fetch(url);
       if (!resp.ok) return [];
       const data = await resp.json();
