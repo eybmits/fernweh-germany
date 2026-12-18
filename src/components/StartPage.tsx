@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
-import { ArrowRight, BookOpen, CircleDot, Heart, Star } from 'lucide-react';
+import { ArrowRight, CircleDot, Heart, Star } from 'lucide-react';
 import type { Spot } from '../types';
 import { CATEGORIES } from '../data/presets';
 import { formatReviewCount } from '../utils/ranking';
@@ -403,24 +403,15 @@ export function StartPage({
             })}
           </div>
 
-          {/* Primary Actions — Clean Modern Squircle Geometry */}
-          <div className="mt-9 flex flex-wrap items-center gap-2.5">
+          {/* Primary Action */}
+          <div className="mt-9">
             <button
               type="button"
               onClick={() => onEnterMap('none')}
-              className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#111318] px-5 text-[13.5px] font-medium text-white transition hover:bg-[#262933] active:scale-[0.99]"
+              className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#111318] px-5.5 text-[13.5px] font-medium text-white transition hover:bg-[#262933] active:scale-[0.99]"
             >
               <span>{t.exploreMap}</span>
               <ArrowRight className="h-4 w-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onEnterBilderbuch()}
-              className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#F3F4F6] px-4.5 text-[13.5px] font-medium text-[#111318] transition hover:bg-[#E7E9EE] active:scale-[0.99]"
-            >
-              <BookOpen className="h-4 w-4 text-[#525866]" />
-              <span>{t.bilderbuch}</span>
             </button>
           </div>
         </div>
