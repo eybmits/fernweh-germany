@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { APIProvider, useMapsLibrary } from '@vis.gl/react-google-maps';
 import {
   AlertCircle,
-  BookOpen,
   ExternalLink,
   Heart,
   Info,
@@ -465,19 +464,6 @@ function LiveWorkspace({
                 <KeyRound className="h-3.5 w-3.5" />
               </button>
             )}
-
-            <button
-              type="button"
-              disabled={rankedSpots.length === 0}
-              onClick={() => {
-                setBilderbuchStartIdx(0);
-                setBilderbuchOpen(true);
-              }}
-              className="inline-flex h-8.5 items-center gap-1.5 rounded-lg bg-[#111318] px-3 text-xs font-medium text-white transition hover:bg-[#272A34] disabled:opacity-35"
-            >
-              <BookOpen className="h-3.5 w-3.5" />
-              <span>{t.workspace.bilderbuch}</span>
-            </button>
 
             <button
               type="button"
