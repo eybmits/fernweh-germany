@@ -372,13 +372,8 @@ export function StartPage({
             Germany&apos;s 10,000 best places.
           </h1>
 
-          <p className="mt-4 max-w-md text-[15px] leading-[1.6] text-[#5B6270]">
-            Castles, alpine lakes, salt mines, distilleries, gorges, 3D archery, theme parks,
-            thermal spas, and destination dining across Germany — ranked so the best trips lead.
-          </p>
-
           {/* 3-Step Synced Interactive Walkthrough */}
-          <div className="mt-7 space-y-2">
+          <div className="mt-8 space-y-2">
             {DEMO_STEPS.map((item, idx) => {
               const active = step === idx;
               return (
