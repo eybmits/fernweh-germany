@@ -65,6 +65,14 @@ const SEED_PINS: Array<{ lat: number; lng: number; color: string }> = [
   { lat: 51.5364, lng: 6.8705, color: '#4E3C7A' },
 ];
 
+const OVERVIEW_BEACON_COORDS: Array<[number, number]> = [
+  [47.56, 11.15], // Bayerische Alpen
+  [48.02, 8.18], // Schwarzwald
+  [50.2, 7.34], // Mittelrhein / Burg Eltz
+  [50.96, 14.07], // Sächsische Schweiz
+  [54.55, 13.66], // Rügen / Ostsee
+];
+
 interface CameraGeometry {
   tx: number;
   ty: number;
@@ -73,6 +81,7 @@ interface CameraGeometry {
   screenR: number;
   width: number;
   height: number;
+  beacons: Array<{ x: number; y: number }>;
 }
 
 export function StartPage({
@@ -183,6 +192,11 @@ export function StartPage({
       const tx = Math.max(minTx, Math.min(0, rawTx));
       const ty = Math.max(minTy, Math.min(0, rawTy));
 
+      const beacons = OVERVIEW_BEACON_COORDS.map(([lat, lng]) => {
+        const pt = map.latLngToContainerPoint([lat, lng]);
+        return { x: pt.x, y: pt.y };
+      });
+
       setCamera({
         tx,
         ty,
@@ -191,6 +205,7 @@ export function StartPage({
         screenR: r0 * CAMERA_ZOOM_SCALE,
         width: size.x,
         height: size.y,
+        beacons,
       });
     };
 
@@ -383,7 +398,7 @@ export function StartPage({
             )}
           </h1>
 
-          {/* Tactile Editorial Pill Switcher */}
+          {/* Tactile Editorial Pill Switcher with Circular Watch-Style Timer Ring */}
           <div className="mt-7 flex flex-wrap gap-2 sm:mt-9">
             {pillLabels.map((label, idx) => {
               const active = step === idx;
@@ -392,13 +407,49 @@ export function StartPage({
                   key={label}
                   type="button"
                   onClick={() => handleSelectStep(idx as 0 | 1 | 2)}
-                  className={`rounded-full border px-4 py-2 text-[12.5px] font-medium transition-colors duration-300 sm:text-[13px] ${
+                  className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[12.5px] font-medium transition-all duration-300 sm:text-[13px] ${
                     active
                       ? 'border-[#18241E] bg-[#18241E] text-[#F6F3EC] shadow-sm'
                       : 'border-[#18241E]/20 bg-[#FBF8F1]/65 text-[#4A554E] hover:border-[#18241E]/45 hover:text-[#18241E]'
                   }`}
                 >
-                  {label}
+                  {active ? (
+                    <svg
+                      viewBox="0 0 16 16"
+                      className="h-3.5 w-3.5 shrink-0 -rotate-90"
+                      aria-hidden="true"
+                    >
+                      <circle
+                        cx="8"
+                        cy="8"
+                        r="5.5"
+                        fill="none"
+                        stroke="rgba(246, 243, 236, 0.24)"
+                        strokeWidth="1.75"
+                      />
+                      <circle
+                        key={`ring-${step}-${stepNonce}`}
+                        cx="8"
+                        cy="8"
+                        r="5.5"
+                        fill="none"
+                        stroke="#E39B7E"
+                        strokeWidth="1.75"
+                        strokeLinecap="round"
+                        strokeDasharray="34.56"
+                        className="animate-ring-progress"
+                        style={{ animationDuration: `${STEP_DURATIONS_MS[idx]}ms` }}
+                      />
+                    </svg>
+                  ) : (
+                    <span
+                      className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center"
+                      aria-hidden="true"
+                    >
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#18241E]/25" />
+                    </span>
+                  )}
+                  <span>{label}</span>
                 </button>
               );
             })}
@@ -428,13 +479,45 @@ export function StartPage({
               <div ref={mapContainerRef} className="h-full w-full" />
             </div>
 
-            {/* Crisp Terracotta Vector SVG Radius Ring & Pulsing Pin */}
+            {/* Crisp Vector SVG Live Map Indicators (Overview Beacons + Radius Radar Ring) */}
             {camera && (
               <svg
                 className="pointer-events-none absolute inset-0 z-[440] h-full w-full"
                 viewBox={`0 0 ${camera.width} ${camera.height}`}
                 aria-hidden="true"
               >
+                {/* Step 0: Gentle pulsing highlight beacons across Germany so the map feels immediately alive */}
+                <g
+                  style={{
+                    opacity: zoomedIn ? 0 : 1,
+                    transition: 'opacity 320ms ease',
+                  }}
+                >
+                  {camera.beacons.map((b, i) => (
+                    <g key={`beacon-${i}`} transform={`translate(${b.x.toFixed(1)}, ${b.y.toFixed(1)})`}>
+                      <circle
+                        cx={0}
+                        cy={0}
+                        r={8}
+                        fill="none"
+                        stroke="#B85233"
+                        strokeWidth="1.5"
+                        className="animate-map-beacon"
+                        style={{ animationDelay: `${i * 0.55}s` }}
+                      />
+                      <circle
+                        cx={0}
+                        cy={0}
+                        r={3.8}
+                        fill="#B85233"
+                        stroke="#FBF8F1"
+                        strokeWidth="1.6"
+                      />
+                    </g>
+                  ))}
+                </g>
+
+                {/* Step 1 & 2: Expanding 95 km Terracotta Radius Ring + Soft Radar Wave */}
                 <g
                   style={{
                     transformOrigin: `${camera.screenX}px ${camera.screenY}px`,
@@ -449,11 +532,25 @@ export function StartPage({
                     cx={camera.screenX}
                     cy={camera.screenY}
                     r={camera.screenR}
-                    fill="rgba(184, 82, 51, 0.10)"
+                    fill="rgba(184, 82, 51, 0.09)"
                     stroke="#B85233"
                     strokeWidth="1.8"
                     strokeDasharray="6 5"
+                    className={step === 1 ? 'animate-dash-orbit' : ''}
                   />
+                  {step === 1 && (
+                    <g transform={`translate(${camera.screenX.toFixed(1)}, ${camera.screenY.toFixed(1)})`}>
+                      <circle
+                        cx={0}
+                        cy={0}
+                        r={camera.screenR}
+                        fill="none"
+                        stroke="#B85233"
+                        strokeWidth="1.5"
+                        className="animate-radius-radar"
+                      />
+                    </g>
+                  )}
                   <circle
                     cx={camera.screenX}
                     cy={camera.screenY}
@@ -475,10 +572,13 @@ export function StartPage({
               </svg>
             )}
 
-            {/* Editorial Linen Coordinate Chip */}
+            {/* Editorial Linen Coordinate Chip with Live Breathing Dot */}
             <div className="pointer-events-none absolute top-4 left-4 z-[450]">
               <div className="inline-flex items-center gap-2 rounded-full border border-[#18241E]/10 bg-[#FBF8F1]/94 px-3.5 py-1.5 font-mono text-[11px] font-medium text-[#18241E] shadow-[0_4px_14px_rgba(24,36,30,0.08)] backdrop-blur-md">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#B85233]" />
+                <span className="relative flex h-2 w-2 items-center justify-center">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#B85233]/55" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#B85233]" />
+                </span>
                 <span>{mapTopChip}</span>
               </div>
             </div>
@@ -539,10 +639,16 @@ export function StartPage({
                     {activeExplore.photos.map((u, i) => (
                       <div
                         key={u}
-                        className={`h-[3px] flex-1 rounded-full ${
-                          i === 0 ? 'bg-[#FBF8F1]' : 'bg-[#FBF8F1]/35'
-                        }`}
-                      />
+                        className="h-[3px] flex-1 overflow-hidden rounded-full bg-[#FBF8F1]/32"
+                      >
+                        {i === 0 && step === 2 && (
+                          <div
+                            key={`story-${explorePhotoIdx}-${stepNonce}`}
+                            className="animate-progress-fill h-full w-full rounded-full bg-[#FBF8F1]"
+                            style={{ animationDuration: '2400ms' }}
+                          />
+                        )}
+                      </div>
                     ))}
                   </div>
 

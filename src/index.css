@@ -219,6 +219,64 @@
   }
 }
 
+@keyframes ringProgress {
+  from {
+    stroke-dashoffset: 34.56;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes mapBeaconRipple {
+  0% {
+    transform: scale(0.45);
+    opacity: 0.72;
+  }
+  100% {
+    transform: scale(2.9);
+    opacity: 0;
+  }
+}
+
+@keyframes radiusRadarWave {
+  0% {
+    transform: scale(0.14);
+    opacity: 0.42;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes dashOrbit {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -44;
+  }
+}
+
+.animate-ring-progress {
+  animation: ringProgress linear forwards;
+}
+
+.animate-map-beacon {
+  transform-origin: 0 0;
+  animation: mapBeaconRipple 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.animate-radius-radar {
+  transform-origin: 0 0;
+  animation: radiusRadarWave 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.animate-dash-orbit {
+  animation: dashOrbit 6s linear infinite;
+}
+
 .animate-progress-fill {
   transform-origin: left;
   animation: progressFill linear forwards;
