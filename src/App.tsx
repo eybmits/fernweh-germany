@@ -33,6 +33,7 @@ import {
   fetchLiveAreaRatings,
   fetchMoreLiveAreaRatings,
   getRatingsProxyUrl,
+  MIN_QUALITY_RATING,
   type LiveAreaResult,
   type LiveRatingPatch,
   type LiveTextPageCursor,
@@ -426,15 +427,20 @@ export default function App() {
           })
         : base;
 
-    return rankSpots(enriched, sortMode);
+    // Strict 4.5★+ quality gate: hide any rated spot (Google or Community) scoring below 4.5★
+    const qualityFiltered = enriched.filter(
+      (s) => s.rating === 0 || s.rating >= MIN_QUALITY_RATING
+    );
+
+    return rankSpots(qualityFiltered, sortMode);
   }, [filteredByAreaAndSearch, activeCategory, sortMode, liveRatingsById, communityById]);
 
-  // Google-First Discovery Mode inside drawn areas: lead with real ★-rated places cleanly,
-  // tucking unrated Wikidata spots behind a 1-tap expand toggle when >= 4 live-rated spots exist
+  // Google-First 4.5★+ Discovery Mode inside drawn areas: show only 4.5★+ rated spots cleanly,
+  // tucking unrated Wikidata spots behind a 1-tap toggle as soon as live 4.5★+ spots exist
   const { displayedSpots, ratedCountInView, unratedHiddenCount } = useMemo(() => {
-    const rated = rankedSpots.filter((s) => s.rating > 0);
+    const rated = rankedSpots.filter((s) => s.rating >= MIN_QUALITY_RATING);
     const shouldFoldUnrated =
-      Boolean(areaSelection) && !showUnratedInArea && rated.length >= 4;
+      Boolean(areaSelection) && !showUnratedInArea && rated.length >= 1;
     if (shouldFoldUnrated) {
       return {
         displayedSpots: rated,
@@ -1021,7 +1027,7 @@ export default function App() {
                 </button>
               )}
 
-              {Boolean(areaSelection) && showUnratedInArea && ratedCountInView >= 4 && (
+              {Boolean(areaSelection) && showUnratedInArea && ratedCountInView >= 1 && (
                 <button
                   type="button"
                   onClick={() => setShowUnratedInArea(false)}

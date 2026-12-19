@@ -3,6 +3,8 @@ import type { Lang } from '../i18n';
 import { haversineKm, isSpotInArea } from './ranking';
 import { STATIC_CATEGORY_THUMB_FALLBACKS } from './photos';
 
+export const MIN_QUALITY_RATING = 4.5;
+
 export interface LiveRatingPatch {
   rating: number;
   reviewCount: number;
@@ -368,11 +370,11 @@ function reconcilePlacesWithAtlas(
     };
   }
 
-  // Surface unmatched high-quality live Google Places right inside the user's selected area
+  // Surface unmatched 4.5★+ live Google Places right inside the user's selected area
   const extraSpots: Spot[] = [];
   for (const lp of livePlaces) {
     if (usedPlaceIds.has(lp.id)) continue;
-    if (lp.rating < 3.8 || lp.reviewCount < 15) continue;
+    if (lp.rating < MIN_QUALITY_RATING || lp.reviewCount < 15) continue;
     if (areaSelection && !isSpotInArea({ lat: lp.lat, lng: lp.lng }, areaSelection)) continue;
 
     const category = mapGoogleCategory(lp, activeCategory);

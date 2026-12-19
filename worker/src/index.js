@@ -261,7 +261,7 @@ export default {
       googlePayload = {
         textQuery,
         pageSize: 20,
-        minRating: 3.5,
+        minRating: 4.5,
         languageCode,
         regionCode: 'DE',
       };
