@@ -314,7 +314,7 @@ export function BilderbuchDeck({
     : null;
 
   return (
-    <div className="h-dvh-screen fixed inset-0 z-[1300] flex flex-col overflow-hidden bg-[#090A0D] text-white select-none">
+    <div className="h-dvh-screen fixed inset-0 z-[1300] flex flex-col overflow-hidden bg-[#0F1512] text-[#FBF8F1] select-none">
       {/* Soft Ambient Color Halo from Current Photograph */}
       {activePhotoUrl && (
         <div
@@ -328,7 +328,7 @@ export function BilderbuchDeck({
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-white/12 px-3 text-xs font-medium text-white backdrop-blur-md transition hover:bg-white/20 sm:h-auto sm:px-3.5 sm:py-1.5"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#FBF8F1]/12 px-3.5 text-xs font-medium text-[#FBF8F1] backdrop-blur-md transition hover:bg-[#FBF8F1]/22 sm:h-auto sm:px-3.5 sm:py-1.5"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>{t.map}</span>
@@ -340,14 +340,14 @@ export function BilderbuchDeck({
             {formatNumber(currentIndex + 1, lang)} / {formatNumber(spots.length, lang)}
           </div>
           {onSortModeChange && (
-            <div className="hidden items-center rounded-xl bg-white/10 p-0.5 backdrop-blur-md sm:inline-flex">
+            <div className="hidden items-center rounded-full bg-[#FBF8F1]/10 p-0.5 backdrop-blur-md sm:inline-flex">
               <button
                 type="button"
                 onClick={() => onSortModeChange('stars_x_reviews')}
-                className={`rounded-lg px-2.5 py-0.5 text-[11px] font-medium transition ${
+                className={`rounded-full px-3 py-0.5 text-[11px] font-medium transition ${
                   sortMode === 'stars_x_reviews'
-                    ? 'bg-white text-[#111318]'
-                    : 'text-white/75 hover:text-white'
+                    ? 'bg-[#FBF8F1] text-[#18241E]'
+                    : 'text-[#FBF8F1]/75 hover:text-[#FBF8F1]'
                 }`}
               >
                 {t.consensus}
@@ -355,10 +355,10 @@ export function BilderbuchDeck({
               <button
                 type="button"
                 onClick={() => onSortModeChange('stars')}
-                className={`rounded-lg px-2.5 py-0.5 text-[11px] font-medium transition ${
+                className={`rounded-full px-3 py-0.5 text-[11px] font-medium transition ${
                   sortMode === 'stars'
-                    ? 'bg-white text-[#111318]'
-                    : 'text-white/75 hover:text-white'
+                    ? 'bg-[#FBF8F1] text-[#18241E]'
+                    : 'text-[#FBF8F1]/75 hover:text-[#FBF8F1]'
                 }`}
               >
                 {t.starsOnly}
@@ -373,9 +373,9 @@ export function BilderbuchDeck({
             onClose();
             onOpenSaved();
           }}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-white px-3 text-xs font-medium text-[#111318] transition hover:bg-white/90 sm:h-auto sm:px-3.5 sm:py-1.5"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#FBF8F1] px-3.5 text-xs font-medium text-[#18241E] transition hover:bg-[#F6F3EC] sm:h-auto sm:px-3.5 sm:py-1.5"
         >
-          <Heart className="h-3.5 w-3.5 fill-[#111318]" />
+          <Heart className="h-3.5 w-3.5 fill-[#B85233] text-[#B85233]" />
           <span className="tabular-nums sm:hidden">{savedIds.size}</span>
           <span className="hidden tabular-nums sm:inline">{t.savedCount(savedIds.size)}</span>
         </button>
@@ -427,7 +427,7 @@ export function BilderbuchDeck({
             opacity: flyOutDir ? 0.2 : 1,
             touchAction: 'none',
           }}
-          className="group/card relative h-full max-h-[820px] w-full max-w-[1100px] cursor-grab overflow-hidden rounded-[24px] bg-[#13151B] shadow-[0_24px_70px_rgba(0,0,0,0.65)] ring-1 ring-white/12 active:cursor-grabbing"
+          className="group/card relative h-full max-h-[820px] w-full max-w-[1100px] cursor-grab overflow-hidden rounded-[24px] bg-[#151D19] shadow-[0_24px_70px_rgba(0,0,0,0.65)] ring-1 ring-[#FBF8F1]/14 active:cursor-grabbing"
         >
           {activePhotoUrl && (
             <img
@@ -563,7 +563,7 @@ export function BilderbuchDeck({
                 ) : null}
               </div>
 
-              <h2 className="mt-1 line-clamp-2 text-[22px] leading-[1.1] font-semibold tracking-[-0.03em] text-white sm:mt-1.5 sm:text-[38px] sm:leading-[1.08]">
+              <h2 className="font-editorial mt-1 line-clamp-2 text-[26px] leading-[1.08] font-normal tracking-[-0.02em] text-[#FBF8F1] sm:mt-1.5 sm:text-[42px] sm:leading-[1.05]">
                 {currentSpot.name}
               </h2>
 
@@ -663,7 +663,7 @@ export function BilderbuchDeck({
             <div
               onClick={(e) => e.stopPropagation()}
               onPointerDown={(e) => e.stopPropagation()}
-              className="absolute right-4 bottom-24 z-30 w-[calc(100%-2rem)] max-w-xs rounded-2xl border border-white/15 bg-[#12151C]/95 p-4 text-white shadow-2xl backdrop-blur-xl sm:right-7 sm:bottom-24"
+              className="absolute right-4 bottom-24 z-30 w-[calc(100%-2rem)] max-w-xs rounded-2xl border border-[#FBF8F1]/16 bg-[#151D19]/96 p-4 text-[#FBF8F1] shadow-2xl backdrop-blur-xl sm:right-7 sm:bottom-24"
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold">{t.rateTitle}</span>
@@ -775,7 +775,7 @@ export function BilderbuchDeck({
           disabled={history.length === 0}
           aria-label={t.undo}
           title={t.undoTitle}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white/80 transition hover:bg-white/20 disabled:opacity-25 sm:h-10 sm:w-10"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#FBF8F1]/10 text-[#FBF8F1]/80 transition hover:bg-[#FBF8F1]/20 disabled:opacity-25 sm:h-10 sm:w-10"
         >
           <RotateCcw className="h-4 w-4" />
         </button>
@@ -783,7 +783,7 @@ export function BilderbuchDeck({
         <button
           type="button"
           onClick={() => commitSwipe('skip')}
-          className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-white/12 px-4 text-xs font-semibold text-white transition hover:bg-white/22 active:scale-95 sm:h-10.5 sm:flex-none sm:gap-2 sm:px-5"
+          className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#FBF8F1]/12 px-4 text-xs font-semibold text-[#FBF8F1] transition hover:bg-[#FBF8F1]/22 active:scale-95 sm:h-10.5 sm:flex-none sm:gap-2 sm:px-5"
         >
           <X className="h-4 w-4" />
           <span>{t.skip}</span>
@@ -792,13 +792,17 @@ export function BilderbuchDeck({
         <button
           type="button"
           onClick={() => commitSwipe('save')}
-          className={`inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl px-5 text-xs font-semibold transition active:scale-95 sm:h-10.5 sm:flex-none sm:gap-2 sm:px-6 ${
+          className={`inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full px-5 text-xs font-semibold transition active:scale-95 sm:h-10.5 sm:flex-none sm:gap-2 sm:px-6 ${
             isSaved
-              ? 'bg-white/20 text-white ring-1 ring-white/50'
-              : 'bg-white text-[#111318] hover:bg-white/90'
+              ? 'bg-[#B85233] text-white shadow-md'
+              : 'bg-[#FBF8F1] text-[#18241E] hover:bg-[#F6F3EC]'
           }`}
         >
-          <Heart className={`h-4 w-4 ${isSaved ? 'fill-white' : 'fill-[#111318]'}`} />
+          <Heart
+            className={`h-4 w-4 ${
+              isSaved ? 'fill-white text-white' : 'fill-[#B85233] text-[#B85233]'
+            }`}
+          />
           <span>{isSaved ? t.saved : t.save}</span>
         </button>
 

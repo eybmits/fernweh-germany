@@ -79,13 +79,15 @@ export function SavedDrawer({
   };
 
   return (
-    <aside className="h-dvh-screen fixed inset-y-0 right-0 z-[700] flex w-full max-w-[380px] flex-col border-l border-[#EFEFEF] bg-white shadow-2xl shadow-black/10 lg:static lg:z-[500] lg:h-full lg:w-[340px] lg:max-w-none lg:shrink-0 lg:shadow-none">
-      <div className="pt-safe flex items-center justify-between border-b border-[#EFEFEF] px-4 py-3.5">
+    <aside className="h-dvh-screen fixed inset-y-0 right-0 z-[700] flex w-full max-w-[380px] flex-col border-l border-[#18241E]/10 bg-[#FBF8F1] shadow-2xl shadow-[#18241E]/15 lg:static lg:z-[500] lg:h-full lg:w-[340px] lg:max-w-none lg:shrink-0 lg:shadow-none">
+      <div className="pt-safe flex items-center justify-between border-b border-[#18241E]/10 px-4 py-3.5">
         <div className="flex items-center gap-2">
-          <Heart className="h-4 w-4 fill-[#111318] text-[#111318]" />
-          <h2 className="text-sm font-semibold tracking-[-0.01em] text-[#111318]">
+          <Heart className="h-4 w-4 fill-[#B85233] text-[#B85233]" />
+          <h2 className="font-editorial text-[17px] leading-none text-[#18241E]">
             {t.title}{' '}
-            <span className="font-normal text-[#6B7280] tabular-nums">({savedSpots.length})</span>
+            <span className="font-sans text-xs font-normal text-[#6B7065] tabular-nums">
+              ({savedSpots.length})
+            </span>
           </h2>
         </div>
         <div className="flex items-center gap-1">
@@ -94,7 +96,7 @@ export function SavedDrawer({
               type="button"
               onClick={onClearAll}
               title={t.clearAll}
-              className="rounded-lg p-1.5 text-[#6B7280] transition hover:bg-[#F3F4F6] hover:text-[#DC2626]"
+              className="rounded-lg p-1.5 text-[#6B7065] transition hover:bg-[#EAE4D7] hover:text-[#B85233]"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
@@ -103,7 +105,7 @@ export function SavedDrawer({
             type="button"
             onClick={onClose}
             aria-label={t.close}
-            className="rounded-lg p-1.5 text-[#6B7280] transition hover:bg-[#F3F4F6] hover:text-[#111318]"
+            className="rounded-lg p-1.5 text-[#6B7065] transition hover:bg-[#EAE4D7] hover:text-[#18241E]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -113,14 +115,14 @@ export function SavedDrawer({
       <div className="touch-scroll flex-1 overflow-y-auto p-3.5">
         {ordered.length === 0 ? (
           <div className="mt-12 px-4 text-center">
-            <p className="text-sm font-semibold text-[#111318]">{t.emptyTitle}</p>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#6B7280]">{t.emptyBody}</p>
+            <p className="font-editorial text-base text-[#18241E]">{t.emptyTitle}</p>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#6B7065]">{t.emptyBody}</p>
           </div>
         ) : (
           <div className="space-y-1">
             {startCity && startLeg && (
-              <div className="flex items-center justify-between rounded-lg bg-[#F7F8FA] px-3 py-1.5 text-[11px] text-[#6B7280] tabular-nums">
-                <span className="font-medium text-[#111318]">{t.fromCity(startCity.name)}</span>
+              <div className="flex items-center justify-between rounded-xl bg-[#EFECE3] px-3 py-1.5 text-[11px] text-[#6B7065] tabular-nums">
+                <span className="font-medium text-[#18241E]">{t.fromCity(startCity.name)}</span>
                 <span>
                   ↓ ~{startLeg.distanceKm} km · {formatDurationMinutes(startLeg.durationMinutes)}
                 </span>
@@ -131,7 +133,7 @@ export function SavedDrawer({
               const nextLeg = totals.legs[idx];
               return (
                 <div key={spot.id}>
-                  <div className="group flex items-center gap-3 rounded-xl p-1.5 transition hover:bg-[#F7F8FA]">
+                  <div className="group flex items-center gap-3 rounded-xl p-1.5 transition hover:bg-[#EFECE3]">
                     <button
                       type="button"
                       onClick={() => onFocusSpot(spot)}
@@ -139,15 +141,15 @@ export function SavedDrawer({
                     >
                       <div className="relative h-14 w-16 shrink-0">
                         <SpotPhoto spot={spot} className="h-full w-full rounded-xl" eager />
-                        <span className="absolute top-1 left-1 flex h-4.5 w-4.5 items-center justify-center rounded-md bg-[#111318]/85 text-[10px] font-semibold text-white tabular-nums backdrop-blur-xs">
+                        <span className="absolute top-1 left-1 flex h-4.5 w-4.5 items-center justify-center rounded-md bg-[#18241E]/85 text-[10px] font-semibold text-[#FBF8F1] tabular-nums backdrop-blur-xs">
                           {idx + 1}
                         </span>
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-[13px] font-semibold text-[#111318]">
+                        <div className="truncate text-[13px] font-semibold text-[#18241E]">
                           {spot.name}
                         </div>
-                        <div className="mt-0.5 truncate text-xs text-[#6B7280] tabular-nums">
+                        <div className="mt-0.5 truncate text-xs text-[#6B7065] tabular-nums">
                           {formatCityDisplay(spot.city, lang)}
                           {spot.rating > 0 ? ` · ★ ${spot.rating.toFixed(1)}` : ''}
                         </div>
@@ -160,7 +162,7 @@ export function SavedDrawer({
                         target="_blank"
                         rel="noopener noreferrer"
                         title={t.openInMaps}
-                        className="rounded-lg p-1.5 text-[#6B7280] hover:bg-white hover:text-[#111318]"
+                        className="rounded-lg p-1.5 text-[#6B7065] hover:bg-[#FBF8F1] hover:text-[#18241E]"
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
                       </a>
@@ -168,7 +170,7 @@ export function SavedDrawer({
                         type="button"
                         onClick={() => onRemove(spot.id)}
                         aria-label={t.remove}
-                        className="rounded-lg p-1.5 text-[#9CA3AF] hover:bg-white hover:text-[#DC2626]"
+                        className="rounded-lg p-1.5 text-[#848B80] hover:bg-[#FBF8F1] hover:text-[#B85233]"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -176,7 +178,7 @@ export function SavedDrawer({
                   </div>
 
                   {nextLeg && (
-                    <div className="ml-9 py-0.5 text-[10.5px] text-[#9CA3AF] tabular-nums">
+                    <div className="ml-9 py-0.5 text-[10.5px] text-[#848B80] tabular-nums">
                       ↓ ~{nextLeg.distanceKm} km · {formatDurationMinutes(nextLeg.durationMinutes)}
                     </div>
                   )}
@@ -188,9 +190,9 @@ export function SavedDrawer({
       </div>
 
       {ordered.length > 0 && (
-        <div className="pb-safe-lg border-t border-[#EFEFEF] bg-white px-4 pt-3.5">
+        <div className="pb-safe-lg border-t border-[#18241E]/10 bg-[#FBF8F1] px-4 pt-3.5">
           {(ordered.length >= 2 || startLeg) && (
-            <div className="mb-3 flex items-center justify-between text-xs text-[#6B7280] tabular-nums">
+            <div className="mb-3 flex items-center justify-between text-xs text-[#6B7065] tabular-nums">
               <span>{t.stops(ordered.length)}</span>
               <span>
                 ~{totalKmWithStart} km · {formatDurationMinutes(totalMinWithStart)}
@@ -202,7 +204,7 @@ export function SavedDrawer({
               href={googleMapsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[#111318] px-3.5 text-xs font-medium text-white transition hover:bg-[#262933]"
+              className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#B85233] px-4 text-xs font-medium text-white shadow-xs transition hover:bg-[#9F4428]"
             >
               <ExternalLink className="h-3.5 w-3.5" />
               <span>{ordered.length === 1 && !startCity ? t.openSingleMaps : t.openRouteMaps}</span>
@@ -211,11 +213,11 @@ export function SavedDrawer({
             <button
               type="button"
               onClick={handleShareTrip}
-              className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-white px-3.5 text-xs font-medium text-[#111318] transition hover:bg-[#F7F8FA]"
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#18241E]/15 bg-[#F6F3EC] px-4 text-xs font-medium text-[#18241E] transition hover:bg-[#EAE4D7]"
             >
               {copied ? (
                 <>
-                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                  <Check className="h-3.5 w-3.5 text-[#2D6A4F]" />
                   <span>{t.linkCopied}</span>
                 </>
               ) : (

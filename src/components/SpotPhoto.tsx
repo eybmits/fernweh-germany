@@ -69,7 +69,7 @@ export function SpotPhoto({ spot, className = 'h-full w-full', eager = false }: 
   const fallback = STATIC_CATEGORY_THUMB_FALLBACKS[spot.category];
 
   return (
-    <div ref={wrapRef} className={`relative overflow-hidden bg-[#F2F4F7] ${className}`}>
+    <div ref={wrapRef} className={`relative overflow-hidden bg-[#E8E2D4] ${className}`}>
       {url && !failed ? (
         <img
           src={url}
@@ -90,7 +90,7 @@ export function SpotPhoto({ spot, className = 'h-full w-full', eager = false }: 
           }`}
         />
       ) : (
-        <div className="flex h-full w-full items-center justify-center text-[#9CA3AF]">
+        <div className="flex h-full w-full items-center justify-center text-[#848B80]">
           <CategoryIcon category={spot.category} className="h-5 w-5" />
         </div>
       )}

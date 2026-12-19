@@ -582,21 +582,21 @@ export default function App() {
   }
 
   return (
-    <div className="h-dvh-screen flex w-screen flex-col overflow-hidden bg-white text-[#111318] md:flex-row">
+    <div className="h-dvh-screen flex w-screen flex-col overflow-hidden bg-[#F6F3EC] text-[#18241E] md:flex-row">
       {/* Subtle Shared Trip Toast */}
       {sharedTripBanner !== null && (
-        <div className="pointer-events-none fixed top-4 left-1/2 z-[900] -translate-x-1/2 rounded-xl bg-[#111318] px-4 py-2 text-xs font-medium text-white shadow-xl">
+        <div className="pointer-events-none fixed top-4 left-1/2 z-[900] -translate-x-1/2 rounded-full bg-[#18241E] px-4 py-2 text-xs font-medium text-[#F6F3EC] shadow-xl">
           {t.workspace.sharedTripLoaded(sharedTripBanner)}
         </div>
       )}
 
       {/* Mobile Compact Header (iPhone Dynamic Island & 44px touch targets) */}
-      <div className="pt-safe flex shrink-0 items-center justify-between gap-2 border-b border-[#EFEFEF] bg-white px-4 py-2 md:hidden">
+      <div className="pt-safe flex shrink-0 items-center justify-between gap-2 border-b border-[#18241E]/10 bg-[#F6F3EC] px-4 py-2 md:hidden">
         <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={() => setShowStart(true)}
-            className="py-1 text-[17px] font-semibold tracking-[-0.03em] text-[#111318]"
+            className="font-editorial py-1 text-[22px] leading-none italic tracking-[-0.02em] text-[#18241E]"
           >
             fernweh
           </button>
@@ -604,19 +604,19 @@ export default function App() {
             type="button"
             onClick={() => setLang((l) => (l === 'de' ? 'en' : 'de'))}
             aria-label="Switch language"
-            className="rounded-md bg-[#F3F4F6] px-2 py-1 text-[11px] font-semibold text-[#525866] uppercase"
+            className="rounded-md bg-[#EAE4D7] px-2 py-1 text-[11px] font-semibold text-[#5B6359] uppercase"
           >
             {lang === 'de' ? 'DE' : 'EN'}
           </button>
         </div>
 
         <div className="flex items-center gap-1.5">
-          <div className="flex rounded-xl bg-[#F3F4F6] p-0.5">
+          <div className="flex rounded-xl bg-[#EAE4D7] p-0.5">
             <button
               type="button"
               onClick={() => setMobilePane('grid')}
               className={`inline-flex h-8 items-center gap-1 rounded-[9px] px-2.5 text-[12px] font-medium transition ${
-                mobilePane === 'grid' ? 'bg-white text-[#111318] shadow-xs' : 'text-[#6B7280]'
+                mobilePane === 'grid' ? 'bg-[#FBF8F1] text-[#18241E] shadow-xs' : 'text-[#6B7065]'
               }`}
             >
               <List className="h-3.5 w-3.5" />
@@ -626,7 +626,7 @@ export default function App() {
               type="button"
               onClick={() => setMobilePane('map')}
               className={`inline-flex h-8 items-center gap-1 rounded-[9px] px-2.5 text-[12px] font-medium transition ${
-                mobilePane === 'map' ? 'bg-white text-[#111318] shadow-xs' : 'text-[#6B7280]'
+                mobilePane === 'map' ? 'bg-[#FBF8F1] text-[#18241E] shadow-xs' : 'text-[#6B7065]'
               }`}
             >
               <MapIcon className="h-3.5 w-3.5" />
@@ -638,28 +638,32 @@ export default function App() {
             type="button"
             onClick={() => setSavedOpen((o) => !o)}
             aria-label={t.workspace.savedAria(savedIds.size)}
-            className="inline-flex h-9 items-center gap-1 rounded-xl bg-[#F3F4F6] px-2.5 text-xs font-medium text-[#111318]"
+            className="inline-flex h-9 items-center gap-1 rounded-xl bg-[#EAE4D7] px-2.5 text-xs font-medium text-[#18241E]"
           >
-            <Heart className={`h-3.5 w-3.5 ${savedIds.size > 0 ? 'fill-[#111318]' : ''}`} />
+            <Heart
+              className={`h-3.5 w-3.5 ${
+                savedIds.size > 0 ? 'fill-[#B85233] text-[#B85233]' : 'text-[#5B6359]'
+              }`}
+            />
             <span className="tabular-nums">{savedIds.size}</span>
           </button>
         </div>
       </div>
 
-      {/* Left Clean Self-Contained Panel */}
+      {/* Left Clean Warm Editorial Atlas Panel */}
       <aside
         className={`${
           mobilePane === 'grid' ? 'flex min-h-0 flex-1 md:flex-none' : 'hidden md:flex'
-        } z-[500] w-full shrink-0 flex-col border-r border-[#EFEFEF] bg-white md:h-full md:w-[436px] lg:w-[476px]`}
+        } z-[500] w-full shrink-0 flex-col border-r border-[#18241E]/10 bg-[#F6F3EC] md:h-full md:w-[436px] lg:w-[476px]`}
       >
-        {/* Top Row inside Sidebar: Brand + DE/EN + Saved */}
+        {/* Top Row inside Sidebar: Editorial Brand + DE/EN + Saved */}
         <div className="hidden items-center justify-between px-5 pt-4 pb-3 md:flex">
           <div className="flex items-baseline gap-3">
             <button
               type="button"
               onClick={() => setShowStart(true)}
               title={t.workspace.backToStart}
-              className="text-[19px] font-semibold tracking-[-0.035em] text-[#111318] transition hover:opacity-65"
+              className="font-editorial text-[24px] leading-none italic tracking-[-0.02em] text-[#18241E] transition hover:opacity-70"
             >
               fernweh
             </button>
@@ -667,27 +671,27 @@ export default function App() {
             <div
               role="group"
               aria-label="Language"
-              className="inline-flex items-center gap-1 text-[11px] tracking-[0.02em]"
+              className="inline-flex items-center gap-1 text-[11px] tracking-[0.03em]"
             >
               <button
                 type="button"
                 onClick={() => setLang('de')}
                 className={`transition ${
                   lang === 'de'
-                    ? 'font-semibold text-[#111318]'
-                    : 'text-[#9CA3AF] hover:text-[#111318]'
+                    ? 'font-semibold text-[#18241E]'
+                    : 'text-[#848B80] hover:text-[#18241E]'
                 }`}
               >
                 DE
               </button>
-              <span className="text-[#D1D5DB]">/</span>
+              <span className="text-[#18241E]/25">/</span>
               <button
                 type="button"
                 onClick={() => setLang('en')}
                 className={`transition ${
                   lang === 'en'
-                    ? 'font-semibold text-[#111318]'
-                    : 'text-[#9CA3AF] hover:text-[#111318]'
+                    ? 'font-semibold text-[#18241E]'
+                    : 'text-[#848B80] hover:text-[#18241E]'
                 }`}
               >
                 EN
@@ -699,37 +703,39 @@ export default function App() {
             type="button"
             onClick={() => setSavedOpen((o) => !o)}
             aria-label={t.workspace.savedAria(savedIds.size)}
-            className={`inline-flex h-8.5 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition ${
+            className={`inline-flex h-8.5 items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium transition ${
               savedOpen || savedIds.size > 0
-                ? 'bg-[#F3F4F6] text-[#111318]'
-                : 'text-[#6B7280] hover:bg-[#F3F4F6] hover:text-[#111318]'
+                ? 'bg-[#EAE4D7] text-[#18241E]'
+                : 'text-[#6B7065] hover:bg-[#EAE4D7]/80 hover:text-[#18241E]'
             }`}
           >
             <Heart
-              className={`h-3.5 w-3.5 ${savedIds.size > 0 ? 'fill-[#111318] text-[#111318]' : ''}`}
+              className={`h-3.5 w-3.5 ${
+                savedIds.size > 0 ? 'fill-[#B85233] text-[#B85233]' : ''
+              }`}
             />
             {savedIds.size > 0 && <span className="tabular-nums">{savedIds.size}</span>}
           </button>
         </div>
 
-        {/* Clean Soft Search Input + Instant 1h Drive Shortcut When Typing a German City */}
+        {/* Warm Sand Search Input + Instant 1h Drive Shortcut When Typing a German City */}
         <div className="px-4 pt-3 pb-2 md:px-5 md:pt-0 md:pb-2.5">
           <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9CA3AF]" />
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#848B80]" />
             <input
               type="search"
               enterKeyHint="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t.workspace.searchPlaceholder}
-              className="h-11 w-full rounded-xl bg-[#F3F4F6] pr-9 pl-10 text-[16px] text-[#111318] outline-none transition placeholder:text-[#9CA3AF] focus:bg-[#F8F9FB] focus:shadow-[0_0_0_2px_rgba(17,19,24,0.08)] md:h-10 md:text-[13px]"
+              className="h-11 w-full rounded-xl border border-[#18241E]/8 bg-[#EFECE3] pr-9 pl-10 text-[16px] text-[#18241E] outline-none transition placeholder:text-[#848B80] focus:border-[#18241E]/20 focus:bg-[#FBF8F1] focus:shadow-[0_0_0_2px_rgba(24,36,30,0.06)] md:h-10 md:text-[13px]"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
                 aria-label={t.workspace.clearSearch}
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-1 text-[#9CA3AF] hover:text-[#111318]"
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-1 text-[#848B80] hover:text-[#18241E]"
               >
                 <X className="h-4 w-4 md:h-3.5 md:w-3.5" />
               </button>
@@ -743,7 +749,7 @@ export default function App() {
                 handleSelectStartCity(matchedSearchCity);
                 setSearchQuery('');
               }}
-              className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#111318] px-3 py-1.5 text-[11.5px] font-medium text-white transition hover:bg-[#262933]"
+              className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#B85233] px-3.5 py-1.5 text-[11.5px] font-medium text-white shadow-xs transition hover:bg-[#9F4428]"
             >
               <LocateFixed className="h-3 w-3" />
               <span>{t.workspace.driveFromCity(matchedSearchCity.name)}</span>
@@ -751,18 +757,18 @@ export default function App() {
           )}
         </div>
 
-        {/* Minimalist Underline Category Tabs (18 Categories) */}
-        <div className="scroll-fade-x no-scrollbar touch-scroll flex shrink-0 items-center gap-5 overflow-x-auto border-b border-[#EFEFEF] px-4 md:px-5">
+        {/* Minimalist Editorial Underline Category Tabs (18 Categories) */}
+        <div className="scroll-fade-x no-scrollbar touch-scroll flex shrink-0 items-center gap-5 overflow-x-auto border-b border-[#18241E]/10 px-4 md:px-5">
           <button
             type="button"
             onClick={() => setActiveCategory('all')}
             className={`relative shrink-0 py-3 text-[13px] font-medium transition md:py-2.5 md:text-[12.5px] ${
-              activeCategory === 'all' ? 'text-[#111318]' : 'text-[#717784] hover:text-[#111318]'
+              activeCategory === 'all' ? 'text-[#18241E]' : 'text-[#6B7065] hover:text-[#18241E]'
             }`}
           >
             {catLabels.all}
             {activeCategory === 'all' && (
-              <span className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-[#111318]" />
+              <span className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-[#B85233]" />
             )}
           </button>
 
@@ -774,12 +780,12 @@ export default function App() {
                 type="button"
                 onClick={() => setActiveCategory(active ? 'all' : cat.id)}
                 className={`relative shrink-0 py-3 text-[13px] font-medium transition md:py-2.5 md:text-[12.5px] ${
-                  active ? 'text-[#111318]' : 'text-[#717784] hover:text-[#111318]'
+                  active ? 'text-[#18241E]' : 'text-[#6B7065] hover:text-[#18241E]'
                 }`}
               >
                 {catLabels[cat.id]}
                 {active && (
-                  <span className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-[#111318]" />
+                  <span className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-[#B85233]" />
                 )}
               </button>
             );
@@ -791,7 +797,7 @@ export default function App() {
         <div className="touch-scroll pb-safe-lg flex-1 overflow-y-auto px-4 pt-3.5 md:px-5 md:pb-6">
           <div className="relative mb-4 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2">
-              <span className="text-[#717784] tabular-nums">
+              <span className="text-[#6B7065] tabular-nums">
                 {unratedHiddenCount > 0
                   ? t.workspace.liveRatedHeader(formatNumber(ratedCountInView, lang))
                   : t.workspace.placesCount(formatNumber(displayedSpots.length, lang))}
@@ -801,10 +807,10 @@ export default function App() {
                 type="button"
                 onClick={() => setRainSafeOnly((v) => !v)}
                 title={t.workspace.rainSafeTitle}
-                className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-medium transition ${
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium transition ${
                   rainSafeOnly
-                    ? 'bg-[#111318] text-white'
-                    : 'bg-[#F3F4F6] text-[#6B7280] hover:text-[#111318]'
+                    ? 'bg-[#18241E] text-[#F6F3EC]'
+                    : 'bg-[#EAE4D7] text-[#5B6359] hover:text-[#18241E]'
                 }`}
               >
                 <CloudRain className="h-3 w-3" />
@@ -818,8 +824,8 @@ export default function App() {
                 onClick={() => setSortMode('stars_x_reviews')}
                 className={`transition ${
                   sortMode === 'stars_x_reviews'
-                    ? 'font-semibold text-[#111318]'
-                    : 'text-[#8A909E] hover:text-[#111318]'
+                    ? 'font-semibold text-[#18241E]'
+                    : 'text-[#848B80] hover:text-[#18241E]'
                 }`}
               >
                 {t.workspace.consensus}
@@ -830,8 +836,8 @@ export default function App() {
                 onClick={() => setSortMode('stars')}
                 className={`transition ${
                   sortMode === 'stars'
-                    ? 'font-semibold text-[#111318]'
-                    : 'text-[#8A909E] hover:text-[#111318]'
+                    ? 'font-semibold text-[#18241E]'
+                    : 'text-[#848B80] hover:text-[#18241E]'
                 }`}
               >
                 {t.workspace.stars}
@@ -841,32 +847,34 @@ export default function App() {
                 type="button"
                 onClick={() => setRankingInfoOpen((v) => !v)}
                 aria-label={t.workspace.rankingInfoAria}
-                className="text-[#9CA3AF] transition hover:text-[#111318]"
+                className="text-[#848B80] transition hover:text-[#18241E]"
               >
                 <Info className="h-3.5 w-3.5" />
               </button>
             </div>
 
             {rankingInfoOpen && (
-              <div className="absolute top-7 right-0 z-30 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#ECEEF2] bg-white p-4 text-xs leading-relaxed text-[#5B6270] shadow-[0_16px_40px_rgba(17,19,24,0.12)]">
+              <div className="absolute top-7 right-0 z-30 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#18241E]/12 bg-[#FBF8F1] p-4 text-xs leading-relaxed text-[#5B6359] shadow-[0_18px_42px_rgba(24,36,30,0.16)]">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-[#111318]">{t.workspace.rankingTitle}</span>
+                  <span className="font-editorial text-[15px] text-[#18241E]">
+                    {t.workspace.rankingTitle}
+                  </span>
                   <button
                     type="button"
                     onClick={() => setRankingInfoOpen(false)}
-                    className="rounded-full p-0.5 text-[#9CA3AF] hover:text-[#111318]"
+                    className="rounded-full p-0.5 text-[#848B80] hover:text-[#18241E]"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
                 </div>
                 <p className="mt-2">
-                  <strong className="font-semibold text-[#111318]">
+                  <strong className="font-semibold text-[#18241E]">
                     {t.workspace.rankingConsensusTitle}
                   </strong>{' '}
                   {t.workspace.rankingConsensusBody}
                 </p>
                 <p className="mt-1.5">
-                  <strong className="font-semibold text-[#111318]">
+                  <strong className="font-semibold text-[#18241E]">
                     {t.workspace.rankingStarsTitle}
                   </strong>{' '}
                   {t.workspace.rankingStarsBody}
@@ -879,15 +887,15 @@ export default function App() {
             <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-x-4 sm:gap-y-5">
               {[1, 2, 3, 4, 5, 6].map((n) => (
                 <div key={n}>
-                  <div className="aspect-[4/3] animate-pulse rounded-2xl bg-[#F3F4F6]" />
-                  <div className="mt-2.5 h-3.5 w-3/4 animate-pulse rounded bg-[#F3F4F6]" />
-                  <div className="mt-1.5 h-3 w-1/2 animate-pulse rounded bg-[#F3F4F6]" />
+                  <div className="aspect-[4/3] animate-pulse rounded-2xl bg-[#E8E2D4]" />
+                  <div className="mt-2.5 h-3.5 w-3/4 animate-pulse rounded bg-[#E8E2D4]" />
+                  <div className="mt-1.5 h-3 w-1/2 animate-pulse rounded bg-[#E8E2D4]" />
                 </div>
               ))}
             </div>
           ) : displayedSpots.length === 0 ? (
             <div className="mt-16 text-center">
-              <p className="text-sm font-medium text-[#111318]">{t.workspace.noMatches}</p>
+              <p className="text-sm font-medium text-[#18241E]">{t.workspace.noMatches}</p>
               <button
                 type="button"
                 onClick={() => {
@@ -896,7 +904,7 @@ export default function App() {
                   setSearchQuery('');
                   setRainSafeOnly(false);
                 }}
-                className="mt-3 rounded-xl bg-[#111318] px-4 py-2 text-xs font-medium text-white"
+                className="mt-3 rounded-full bg-[#B85233] px-5 py-2 text-xs font-medium text-white transition hover:bg-[#9F4428]"
               >
                 {t.workspace.reset}
               </button>
@@ -917,17 +925,19 @@ export default function App() {
                       }}
                       className="group cursor-pointer"
                     >
-                      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[#F3F4F6]">
+                      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[#E8E2D4] ring-1 ring-[#18241E]/8">
                         <SpotPhoto spot={spot} className="h-full w-full" />
 
                         {spot.rating > 0 ? (
-                          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-lg bg-black/62 px-2 py-0.5 text-[10.5px] font-medium text-white tabular-nums backdrop-blur-md">
+                          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-lg bg-[#18241E]/76 px-2 py-0.5 text-[10.5px] font-medium text-[#FBF8F1] tabular-nums backdrop-blur-md">
                             <Star className="h-2.5 w-2.5 fill-[#F59E0B] text-[#F59E0B]" />
                             <span>{spot.rating.toFixed(1)}</span>
                             {spot.ratingSource === 'community' ? (
-                              <span className="text-white/75">· {t.workspace.communityBadge}</span>
+                              <span className="text-[#FBF8F1]/75">
+                                · {t.workspace.communityBadge}
+                              </span>
                             ) : spot.reviewCount > 0 ? (
-                              <span className="text-white/70">
+                              <span className="text-[#FBF8F1]/72">
                                 · {formatReviewCount(spot.reviewCount)}
                               </span>
                             ) : null}
@@ -937,14 +947,14 @@ export default function App() {
                             title={t.workspace.annualReadersTooltip(
                               formatNumber(spot.wikiViews, lang)
                             )}
-                            className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-lg bg-black/52 px-2 py-0.5 text-[10.5px] font-medium text-white/95 tabular-nums backdrop-blur-md"
+                            className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-lg bg-[#18241E]/62 px-2 py-0.5 text-[10.5px] font-medium text-[#FBF8F1]/95 tabular-nums backdrop-blur-md"
                           >
-                            <TrendingUp className="h-2.5 w-2.5 text-white/80" />
+                            <TrendingUp className="h-2.5 w-2.5 text-[#FBF8F1]/80" />
                             <span>{formatAnnualReaders(spot.wikiViews, lang)}</span>
                           </span>
                         ) : spot.wikiSitelinks && spot.wikiSitelinks > 0 ? (
-                          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-lg bg-black/50 px-2 py-0.5 text-[10.5px] font-medium text-white/90 tabular-nums backdrop-blur-md">
-                            <TrendingUp className="h-2.5 w-2.5 text-white/75" />
+                          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-lg bg-[#18241E]/58 px-2 py-0.5 text-[10.5px] font-medium text-[#FBF8F1]/90 tabular-nums backdrop-blur-md">
+                            <TrendingUp className="h-2.5 w-2.5 text-[#FBF8F1]/75" />
                             <span>{t.workspace.langsSuffix(spot.wikiSitelinks)}</span>
                           </span>
                         ) : null}
@@ -958,8 +968,8 @@ export default function App() {
                           aria-label={isSaved ? t.workspace.unsave : t.workspace.save}
                           className={`absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-lg backdrop-blur-md transition md:h-7 md:w-7 ${
                             isSaved
-                              ? 'bg-[#111318] text-white'
-                              : 'bg-white/88 text-[#111318] opacity-100 hover:bg-white md:opacity-0 md:group-hover:opacity-100'
+                              ? 'bg-[#B85233] text-white shadow-sm'
+                              : 'bg-[#FBF8F1]/90 text-[#18241E] opacity-100 hover:bg-[#FBF8F1] md:opacity-0 md:group-hover:opacity-100'
                           }`}
                         >
                           <Heart className={`h-3.5 w-3.5 ${isSaved ? 'fill-white' : ''}`} />
@@ -967,10 +977,10 @@ export default function App() {
                       </div>
 
                       <div className="mt-2">
-                        <h3 className="truncate text-[13px] font-medium tracking-[-0.01em] text-[#111318]">
+                        <h3 className="truncate text-[13px] font-medium tracking-[-0.01em] text-[#18241E]">
                           {spot.name}
                         </h3>
-                        <p className="mt-0.5 truncate text-[12px] text-[#717784]">
+                        <p className="mt-0.5 truncate text-[12px] text-[#6B7065]">
                           {formatCityDisplay(spot.city, lang)}
                         </p>
                       </div>
@@ -985,7 +995,7 @@ export default function App() {
                   type="button"
                   disabled={loadingMoreGoogle}
                   onClick={handleLoadMoreGoogle}
-                  className="mt-5 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#111318] text-xs font-medium text-white transition hover:bg-[#262933] disabled:opacity-50"
+                  className="mt-5 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-[#18241E] text-xs font-medium text-[#F6F3EC] transition hover:bg-[#26352D] disabled:opacity-50"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>
@@ -1001,7 +1011,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setShowUnratedInArea(true)}
-                  className="mt-3 h-10 w-full rounded-xl bg-[#F3F4F6] text-xs font-medium text-[#525866] transition hover:bg-[#E7E9EE] hover:text-[#111318]"
+                  className="mt-3 h-10 w-full rounded-full border border-[#18241E]/14 bg-[#FBF8F1]/75 text-xs font-medium text-[#5B6359] transition hover:border-[#18241E]/30 hover:bg-[#FBF8F1] hover:text-[#18241E]"
                 >
                   {t.workspace.showUnratedToggle(formatNumber(unratedHiddenCount, lang))}
                 </button>
@@ -1011,7 +1021,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setShowUnratedInArea(false)}
-                  className="mt-3 h-9 w-full rounded-xl border border-[#ECEEF2] bg-white text-xs font-medium text-[#6B7280] transition hover:text-[#111318]"
+                  className="mt-3 h-9 w-full rounded-full border border-[#18241E]/14 bg-[#FBF8F1] text-xs font-medium text-[#6B7065] transition hover:text-[#18241E]"
                 >
                   {t.workspace.hideUnratedToggle}
                 </button>
@@ -1021,7 +1031,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setVisibleCount((c) => c + 40)}
-                  className="mt-4 h-11 w-full rounded-xl bg-[#F3F4F6] text-xs font-medium text-[#111318] transition hover:bg-[#E7E9EE] md:h-auto md:py-2.5"
+                  className="mt-4 h-11 w-full rounded-full bg-[#EAE4D7] text-xs font-medium text-[#18241E] transition hover:bg-[#DFD7C6] md:h-auto md:py-2.5"
                 >
                   {t.workspace.showMore(
                     formatNumber(visibleCount, lang),
