@@ -20,6 +20,11 @@ import { CATEGORIES, GERMAN_CITIES } from '../data/presets';
 import { formatAnnualReaders } from '../utils/ranking';
 import { getCardThumbUrl, STATIC_CATEGORY_THUMB_FALLBACKS } from '../utils/photos';
 import {
+  finalizeFreehandLoop,
+  renderLiveFreehandStroke,
+  type ScreenPoint,
+} from '../utils/drawing';
+import {
   CATEGORY_TAB_LABELS,
   formatCityDisplay,
   formatNumber,
@@ -78,6 +83,7 @@ export function MapCanvas({
   onOpenBilderbuch,
 }: MapCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const drawCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const tileLayerRef = useRef<L.TileLayer | null>(null);
   const areaLayerRef = useRef<L.LayerGroup | null>(null);
@@ -260,89 +266,203 @@ export function MapCanvas({
       };
     }
 
-    // Freehand Draw Mode
+    // Natural Freehand Draw Mode (60/120fps HiDPI quadratic-Bézier pen + Chaikin curve smoothing)
     map.dragging.disable();
+    map.touchZoom.disable();
+    map.doubleClickZoom.disable();
     container.style.cursor = 'crosshair';
+    container.style.touchAction = 'none';
+    container.style.userSelect = 'none';
 
     let drawing = false;
-    let pts: [number, number][] = [];
-    let draftPoly: L.Polygon | null = null;
-    let draftLine: L.Polyline | null = null;
+    let activePointerId: number | null = null;
+    let screenPts: ScreenPoint[] = [];
+    let rafId = 0;
+    let canvasCtx: CanvasRenderingContext2D | null = null;
+    let canvasW = 0;
+    let canvasH = 0;
 
-    const toLatLng = (ev: PointerEvent): [number, number] => {
+    const syncCanvasSize = () => {
+      const canvas = drawCanvasRef.current;
+      if (!canvas) return;
       const rect = container.getBoundingClientRect();
-      const ll = map.containerPointToLatLng(L.point(ev.clientX - rect.left, ev.clientY - rect.top));
-      return [ll.lat, ll.lng];
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvasW = rect.width;
+      canvasH = rect.height;
+      canvas.width = Math.max(1, Math.round(rect.width * dpr));
+      canvas.height = Math.max(1, Math.round(rect.height * dpr));
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        canvasCtx = ctx;
+      }
     };
 
-    const clearDraft = () => {
-      if (draftPoly) {
-        areaGroup.removeLayer(draftPoly);
-        draftPoly = null;
+    syncCanvasSize();
+    const canvasRo = new ResizeObserver(() => {
+      syncCanvasSize();
+      if (canvasCtx && screenPts.length > 0) {
+        renderLiveFreehandStroke(canvasCtx, screenPts, canvasW, canvasH);
       }
-      if (draftLine) {
-        areaGroup.removeLayer(draftLine);
-        draftLine = null;
+    });
+    canvasRo.observe(container);
+
+    const scheduleRender = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        if (canvasCtx) {
+          renderLiveFreehandStroke(canvasCtx, screenPts, canvasW, canvasH);
+        }
+      });
+    };
+
+    const clearCanvas = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
       }
+      if (canvasCtx) {
+        canvasCtx.clearRect(0, 0, canvasW, canvasH);
+      }
+    };
+
+    const toScreenPoint = (ev: PointerEvent, rect: DOMRect): ScreenPoint => ({
+      x: Math.max(0, Math.min(rect.width, ev.clientX - rect.left)),
+      y: Math.max(0, Math.min(rect.height, ev.clientY - rect.top)),
+    });
+
+    const setExistingAreaDimmed = (dimmed: boolean) => {
+      areaGroup.eachLayer((layer) => {
+        if ('setStyle' in layer && typeof (layer as L.Path).setStyle === 'function') {
+          const path = layer as L.Path;
+          const isHalo = path.options.color === '#FFFFFF';
+          path.setStyle(
+            dimmed
+              ? { opacity: isHalo ? 0.2 : 0.25, fillOpacity: isHalo ? 0 : 0.03 }
+              : { opacity: isHalo ? 0.8 : 0.96, fillOpacity: isHalo ? 0 : 0.1 }
+          );
+        }
+      });
     };
 
     const onDown = (ev: PointerEvent) => {
-      if ((ev.target as HTMLElement)?.closest('button, input, .leaflet-popup, .leaflet-control')) {
+      if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+      if ((ev.target as HTMLElement)?.closest('button, input, select, .leaflet-popup, .leaflet-control')) {
         return;
       }
       ev.preventDefault();
+      syncCanvasSize();
+      setExistingAreaDimmed(true);
       drawing = true;
-      pts = [toLatLng(ev)];
-      clearDraft();
-      draftLine = L.polyline(pts, { color: '#0B0D12', weight: 2.5, dashArray: '5 5' }).addTo(
-        areaGroup
-      );
-      draftPoly = L.polygon(pts, {
-        color: '#0B0D12',
-        weight: 1.5,
-        fillColor: '#0B0D12',
-        fillOpacity: 0.1,
-      }).addTo(areaGroup);
+      activePointerId = ev.pointerId;
+      try {
+        container.setPointerCapture(ev.pointerId);
+      } catch {
+        // ignore if unsupported
+      }
+      const rect = container.getBoundingClientRect();
+      screenPts = [toScreenPoint(ev, rect)];
+      scheduleRender();
     };
 
     const onMove = (ev: PointerEvent) => {
-      if (!drawing) return;
+      if (!drawing || (activePointerId !== null && ev.pointerId !== activePointerId)) return;
       ev.preventDefault();
-      const next = toLatLng(ev);
-      const last = pts[pts.length - 1];
-      if (Math.hypot(next[0] - last[0], next[1] - last[1]) < 0.012) return;
-      pts.push(next);
-      draftLine?.setLatLngs(pts);
-      draftPoly?.setLatLngs(pts);
+      const rect = container.getBoundingClientRect();
+      const samples =
+        typeof ev.getCoalescedEvents === 'function' ? ev.getCoalescedEvents() : [ev];
+      const list = samples.length > 0 ? samples : [ev];
+
+      let added = false;
+      for (const sample of list) {
+        const next = toScreenPoint(sample, rect);
+        const last = screenPts[screenPts.length - 1];
+        if (!last || Math.hypot(next.x - last.x, next.y - last.y) >= 5) {
+          screenPts.push(next);
+          added = true;
+        }
+      }
+      if (added) scheduleRender();
     };
 
-    const onUp = () => {
+    const finishStroke = (cancelled: boolean) => {
       if (!drawing) return;
       drawing = false;
-      clearDraft();
-      if (pts.length >= 3) {
-        callbacksRef.current.onAreaSelectionChange({ type: 'polygon', points: pts });
+      if (activePointerId !== null) {
+        try {
+          container.releasePointerCapture(activePointerId);
+        } catch {
+          // ignore
+        }
+        activePointerId = null;
+      }
+      clearCanvas();
+
+      if (cancelled || screenPts.length < 4) {
+        screenPts = [];
+        setExistingAreaDimmed(false);
+        return;
+      }
+
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (const p of screenPts) {
+        if (p.x < minX) minX = p.x;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.y > maxY) maxY = p.y;
+      }
+
+      if (Math.hypot(maxX - minX, maxY - minY) < 24) {
+        screenPts = [];
+        setExistingAreaDimmed(false);
+        return;
+      }
+
+      const smoothed = finalizeFreehandLoop(screenPts);
+      screenPts = [];
+      const latLngs: [number, number][] = smoothed.map((p) => {
+        const ll = map.containerPointToLatLng(L.point(p.x, p.y));
+        return [ll.lat, ll.lng];
+      });
+
+      if (latLngs.length >= 3) {
+        callbacksRef.current.onAreaSelectionChange({ type: 'polygon', points: latLngs });
         callbacksRef.current.onDrawToolChange('none');
       }
     };
 
+    const onUp = (ev: PointerEvent) => {
+      if (activePointerId !== null && ev.pointerId !== activePointerId) return;
+      finishStroke(false);
+    };
+    const onCancel = () => finishStroke(true);
+
     container.addEventListener('pointerdown', onDown);
-    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointermove', onMove, { passive: false });
     window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onUp);
+    window.addEventListener('pointercancel', onCancel);
 
     return () => {
-      clearDraft();
+      clearCanvas();
+      canvasRo.disconnect();
       map.dragging.enable();
+      map.touchZoom.enable();
+      map.doubleClickZoom.enable();
       container.style.cursor = '';
+      container.style.touchAction = '';
+      container.style.userSelect = '';
       container.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
+      window.removeEventListener('pointercancel', onCancel);
     };
   }, [drawTool]);
 
-  // Draw active Area Selection
+  // Draw active Area Selection (warm editorial terracotta ink + soft halo)
   useEffect(() => {
     const group = areaLayerRef.current;
     if (!group) return;
@@ -352,17 +472,26 @@ export function MapCanvas({
     if (areaSelection.type === 'radius') {
       L.circle(areaSelection.center, {
         radius: areaSelection.radiusKm * 1000,
-        color: '#0B0D12',
-        weight: 2,
+        color: '#FFFFFF',
+        weight: 5.5,
+        opacity: 0.72,
+        fill: false,
+        interactive: false,
+      }).addTo(group);
+
+      L.circle(areaSelection.center, {
+        radius: areaSelection.radiusKm * 1000,
+        color: '#B85233',
+        weight: 2.2,
         dashArray: '6 5',
-        fillColor: '#0B0D12',
-        fillOpacity: 0.08,
+        fillColor: '#B85233',
+        fillOpacity: 0.09,
         interactive: false,
       }).addTo(group);
 
       const dot = L.divIcon({
         className: '',
-        html: `<div style="width:12px;height:12px;border-radius:99px;background:#0B0D12;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);"></div>`,
+        html: `<div style="width:12px;height:12px;border-radius:99px;background:#B85233;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(24,36,30,0.3);"></div>`,
         iconSize: [12, 12],
         iconAnchor: [6, 6],
       });
@@ -371,10 +500,23 @@ export function MapCanvas({
       );
     } else if (areaSelection.points.length >= 3) {
       L.polygon(areaSelection.points, {
-        color: '#0B0D12',
-        weight: 2,
-        fillColor: '#0B0D12',
+        color: '#FFFFFF',
+        weight: 6,
+        opacity: 0.82,
+        fill: false,
+        lineJoin: 'round',
+        lineCap: 'round',
+        interactive: false,
+      }).addTo(group);
+
+      L.polygon(areaSelection.points, {
+        color: '#B85233',
+        weight: 2.6,
+        opacity: 0.96,
+        fillColor: '#B85233',
         fillOpacity: 0.1,
+        lineJoin: 'round',
+        lineCap: 'round',
         interactive: false,
       }).addTo(group);
     }
@@ -585,9 +727,15 @@ export function MapCanvas({
     >
       <div ref={containerRef} className="h-full w-full" />
 
-      {/* Subtle Visual Frame ONLY while actively in Draw Mode */}
+      {/* Live 60/120fps Freehand Ink Canvas + Warm Frame ONLY while actively in Draw Mode */}
       {drawTool === 'draw' && (
-        <div className="pointer-events-none absolute inset-0 z-[440] ring-2 ring-inset ring-[#111318]/30" />
+        <>
+          <canvas
+            ref={drawCanvasRef}
+            className="pointer-events-none absolute inset-0 z-[445] h-full w-full"
+          />
+          <div className="pointer-events-none absolute inset-0 z-[440] ring-2 ring-inset ring-[#B85233]/35" />
+        </>
       )}
 
       {/* Minimal Floating Glass Controls (iPhone safe spacing & thumb targets) */}

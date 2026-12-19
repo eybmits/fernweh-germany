@@ -1,19 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
-import { ArrowRight, CircleDot, Heart, Star, X } from 'lucide-react';
+import { ArrowRight, Heart, Pencil, Star, X } from 'lucide-react';
 import type { Spot } from '../types';
 import { CATEGORIES } from '../data/presets';
 import { formatReviewCount } from '../utils/ranking';
 import { STATIC_CATEGORY_FALLBACKS, toFastThumbUrl } from '../utils/photos';
 import { formatNumber, TRANSLATIONS, type Lang } from '../i18n';
 import { attachGermanyFocusOverlay } from '../utils/germanyFocusLayer';
+import { buildSmoothClosedSvgPath } from '../utils/drawing';
 
 interface StartPageProps {
   lang: Lang;
   onLangChange: (lang: Lang) => void;
   totalCount: number;
   spots: Spot[];
-  onEnterMap: (initialTool?: 'none' | 'radius') => void;
+  onEnterMap: (initialTool?: 'none' | 'radius' | 'draw') => void;
   onEnterBilderbuch: (spotId?: string) => void;
 }
 
@@ -25,9 +26,22 @@ const GERMANY_BOUNDS: [[number, number], [number, number]] = [
 ];
 const GERMANY_OVERVIEW_CENTER: [number, number] = [51.16, 10.45];
 
-const DEMO_RADIUS_CENTER: [number, number] = [47.72, 11.42];
-const DEMO_RADIUS_KM = 95;
+const DEMO_RADIUS_CENTER: [number, number] = [47.76, 11.48];
 const CAMERA_ZOOM_SCALE = 1.92;
+
+// Organic hand-sketched loop around Bavarian Alps, Fünfseenland & Chiemgau
+const DEMO_DRAWN_LOOP_COORDS: Array<[number, number]> = [
+  [48.18, 11.12],
+  [48.14, 11.96],
+  [47.96, 12.56],
+  [47.62, 12.68],
+  [47.36, 12.2],
+  [47.34, 11.5],
+  [47.4, 10.82],
+  [47.62, 10.46],
+  [47.92, 10.64],
+  [48.1, 10.86],
+];
 
 const DEMO_EXPLORE_IDS = [
   {
@@ -76,12 +90,11 @@ const OVERVIEW_BEACON_COORDS: Array<[number, number]> = [
 interface CameraGeometry {
   tx: number;
   ty: number;
-  screenX: number;
-  screenY: number;
-  screenR: number;
   width: number;
   height: number;
   beacons: Array<{ x: number; y: number }>;
+  drawnPathD: string;
+  drawnStart: { x: number; y: number };
 }
 
 export function StartPage({
@@ -181,9 +194,6 @@ export function StartPage({
       map.setView(GERMANY_OVERVIEW_CENTER, fitZoom, { animate: false });
 
       const centerPt = map.latLngToContainerPoint(DEMO_RADIUS_CENTER);
-      const northLat = DEMO_RADIUS_CENTER[0] + DEMO_RADIUS_KM / 111.32;
-      const northPt = map.latLngToContainerPoint([northLat, DEMO_RADIUS_CENTER[1]]);
-      const r0 = Math.max(24, Math.abs(centerPt.y - northPt.y));
 
       const rawTx = size.x / 2 - centerPt.x * CAMERA_ZOOM_SCALE;
       const rawTy = size.y / 2 - centerPt.y * CAMERA_ZOOM_SCALE;
@@ -197,15 +207,29 @@ export function StartPage({
         return { x: pt.x, y: pt.y };
       });
 
+      const loopScreenPts = DEMO_DRAWN_LOOP_COORDS.map(([lat, lng]) => {
+        const pt = map.latLngToContainerPoint([lat, lng]);
+        return {
+          x: pt.x * CAMERA_ZOOM_SCALE + tx,
+          y: pt.y * CAMERA_ZOOM_SCALE + ty,
+        };
+      });
+      const drawnPathD = buildSmoothClosedSvgPath(loopScreenPts);
+      const lastPt = loopScreenPts[loopScreenPts.length - 1];
+      const firstPt = loopScreenPts[0];
+      const drawnStart = {
+        x: (lastPt.x + firstPt.x) / 2,
+        y: (lastPt.y + firstPt.y) / 2,
+      };
+
       setCamera({
         tx,
         ty,
-        screenX: centerPt.x * CAMERA_ZOOM_SCALE + tx,
-        screenY: centerPt.y * CAMERA_ZOOM_SCALE + ty,
-        screenR: r0 * CAMERA_ZOOM_SCALE,
         width: size.x,
         height: size.y,
         beacons,
+        drawnPathD,
+        drawnStart,
       });
     };
 
@@ -314,7 +338,9 @@ export function StartPage({
         ? '51.16° N · Alle Regionen'
         : '51.16° N · All Regions'
       : step === 1
-        ? `${DEMO_RADIUS_KM} km · ${t.demoRegion}`
+        ? lang === 'de'
+          ? `Gebiet · ${t.demoRegion}`
+          : `Area · ${t.demoRegion}`
         : lang === 'de'
           ? 'Bilderbuch · Vorschau'
           : 'Bilderbuch · Preview';
@@ -471,7 +497,7 @@ export function StartPage({
         {/* Right: Framed Real Live Germany Map Showcase */}
         <div className="lg:col-span-7">
           <div
-            onClick={() => onEnterMap(step === 1 ? 'radius' : 'none')}
+            onClick={() => onEnterMap(step === 1 ? 'draw' : 'none')}
             className="map-warm-atlas relative h-[350px] w-full cursor-pointer overflow-hidden rounded-[24px] border border-[#18241E]/15 bg-[#EAE4D7] shadow-[0_24px_60px_-24px_rgba(24,36,30,0.22)] sm:h-[510px] lg:h-[530px]"
           >
             {/* Real HiDPI Leaflet Map smoothly driven by 1 single GPU transform */}
@@ -517,58 +543,73 @@ export function StartPage({
                   ))}
                 </g>
 
-                {/* Step 1 & 2: Expanding 95 km Terracotta Radius Ring + Soft Radar Wave */}
-                <g
-                  style={{
-                    transformOrigin: `${camera.screenX}px ${camera.screenY}px`,
-                    transform: zoomedIn ? 'scale(1)' : 'scale(0.18)',
-                    opacity: zoomedIn ? 1 : 0,
-                    transition: zoomedIn
-                      ? 'transform 680ms cubic-bezier(0.16, 1, 0.3, 1) 180ms, opacity 420ms ease 140ms'
-                      : 'transform 340ms ease, opacity 240ms ease',
-                  }}
-                >
-                  <circle
-                    cx={camera.screenX}
-                    cy={camera.screenY}
-                    r={camera.screenR}
-                    fill="rgba(184, 82, 51, 0.09)"
-                    stroke="#B85233"
-                    strokeWidth="1.8"
-                    strokeDasharray="6 5"
-                    className={step === 1 ? 'animate-dash-orbit' : ''}
-                  />
-                  {step === 1 && (
-                    <g transform={`translate(${camera.screenX.toFixed(1)}, ${camera.screenY.toFixed(1)})`}>
-                      <circle
-                        cx={0}
-                        cy={0}
-                        r={camera.screenR}
-                        fill="none"
-                        stroke="#B85233"
-                        strokeWidth="1.5"
-                        className="animate-radius-radar"
-                      />
-                    </g>
-                  )}
-                  <circle
-                    cx={camera.screenX}
-                    cy={camera.screenY}
-                    r={14}
-                    fill="none"
-                    stroke="#B85233"
-                    strokeWidth="1.5"
-                    opacity="0.4"
-                  />
-                  <circle
-                    cx={camera.screenX}
-                    cy={camera.screenY}
-                    r={5.5}
-                    fill="#B85233"
-                    stroke="#FBF8F1"
-                    strokeWidth="2.2"
-                  />
-                </g>
+                {/* Step 1 & 2: Organic Hand-Drawn Freehand Loop Sketching Around the Alps */}
+                {zoomedIn && camera.drawnPathD && (
+                  <g key={`drawn-loop-${step === 1 ? stepNonce : 'settled'}`}>
+                    {/* Soft warm fill blooming in right as the hand-drawn loop finishes closing */}
+                    <path
+                      d={camera.drawnPathD}
+                      fill="rgba(184, 82, 51, 0.11)"
+                      stroke="none"
+                      className={step === 1 ? 'animate-sketch-fill' : ''}
+                    />
+                    {/* Crisp white halo tracing underneath the terracotta pen ink */}
+                    <path
+                      d={camera.drawnPathD}
+                      pathLength={100}
+                      fill="none"
+                      stroke="rgba(255, 255, 255, 0.88)"
+                      strokeWidth="6.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className={step === 1 ? 'animate-sketch-stroke' : ''}
+                    />
+                    {/* Natural terracotta fountain-pen stroke */}
+                    <path
+                      d={camera.drawnPathD}
+                      pathLength={100}
+                      fill="none"
+                      stroke="#B85233"
+                      strokeWidth="2.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className={step === 1 ? 'animate-sketch-stroke' : ''}
+                    />
+                    {/* Subtle start-anchor dot appearing right as the pen touches down */}
+                    <circle
+                      cx={camera.drawnStart.x}
+                      cy={camera.drawnStart.y}
+                      r={4}
+                      fill="#B85233"
+                      stroke="#FFFFFF"
+                      strokeWidth="2"
+                      className={step === 1 ? 'animate-sketch-anchor' : 'opacity-70'}
+                    />
+                    {/* Leading pen-nib dot mathematically locked to the exact drawing tip */}
+                    {step === 1 && (
+                      <>
+                        <path
+                          d={camera.drawnPathD}
+                          pathLength={100}
+                          fill="none"
+                          stroke="#FFFFFF"
+                          strokeWidth="12"
+                          strokeLinecap="round"
+                          className="animate-sketch-pen"
+                        />
+                        <path
+                          d={camera.drawnPathD}
+                          pathLength={100}
+                          fill="none"
+                          stroke="#B85233"
+                          strokeWidth="7.5"
+                          strokeLinecap="round"
+                          className="animate-sketch-pen"
+                        />
+                      </>
+                    )}
+                  </g>
+                )}
               </svg>
             )}
 
@@ -601,11 +642,12 @@ export function StartPage({
               }`}
             >
               <div className="inline-flex items-center gap-2 rounded-full border border-[#18241E]/10 bg-[#FBF8F1]/96 px-4 py-2 text-[12px] shadow-[0_8px_24px_rgba(24,36,30,0.14)] backdrop-blur-md">
-                <CircleDot className="h-3.5 w-3.5 text-[#B85233]" />
-                <span className="font-semibold text-[#18241E] tabular-nums">
-                  {DEMO_RADIUS_KM} km
+                <Pencil className="h-3.5 w-3.5 text-[#B85233]" />
+                <span className="font-semibold text-[#18241E]">{t.demoRegion}</span>
+                <span className="text-[#848B80]">·</span>
+                <span className="font-medium text-[#5B6359]">
+                  {lang === 'de' ? '4,5★+' : '4.5★+'}
                 </span>
-                <span className="text-[#5B6359]">{t.demoRegion}</span>
               </div>
             </div>
 

@@ -553,7 +553,10 @@ export default function App() {
         spots={spots}
         onEnterMap={(initialTool) => {
           setShowStart(false);
-          if (initialTool === 'radius') {
+          if (initialTool === 'draw') {
+            setDrawTool('draw');
+            setFocusTarget({ lat: 47.76, lng: 11.48, zoom: 8, nonce: Date.now() });
+          } else if (initialTool === 'radius') {
             setDrawTool('radius');
             setAreaSelection({
               type: 'radius',

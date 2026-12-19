@@ -259,6 +259,64 @@
   }
 }
 
+@keyframes sketchLoopStroke {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes sketchPenTip {
+  0% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+}
+
+@keyframes sketchLoopFill {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-sketch-stroke {
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: 100;
+  animation: sketchLoopStroke 1.35s cubic-bezier(0.32, 0.05, 0.22, 1) 0.42s forwards;
+}
+
+.animate-sketch-pen {
+  stroke-dasharray: 0.1 100.2;
+  stroke-dashoffset: 0;
+  opacity: 0;
+  animation: sketchPenTip 1.35s cubic-bezier(0.32, 0.05, 0.22, 1) 0.42s forwards;
+}
+
+.animate-sketch-fill {
+  opacity: 0;
+  animation: sketchLoopFill 0.48s ease 1.48s forwards;
+}
+
+.animate-sketch-anchor {
+  opacity: 0;
+  animation: sketchLoopFill 0.2s ease 0.36s forwards;
+}
+
 .animate-ring-progress {
   animation: ringProgress linear forwards;
 }
