@@ -112,42 +112,53 @@ export function rankSpots(
   });
 
   scored.sort((a, b) => {
-    const viewsA = (a.wikiViews || 0) + (a.isCuratedHighlight ? 22000 : 0);
-    const viewsB = (b.wikiViews || 0) + (b.isCuratedHighlight ? 22000 : 0);
-    if (sortMode === 'stars') {
-      if (b.rating !== a.rating) return b.rating - a.rating;
-      if (b.reviewCount !== a.reviewCount) return b.reviewCount - a.reviewCount;
-      if (viewsB !== viewsA) return viewsB - viewsA;
-      return (b.wikiSitelinks || 0) - (a.wikiSitelinks || 0);
+    const aRated = a.rating > 0 ? 1 : 0;
+    const bRated = b.rating > 0 ? 1 : 0;
+    if (bRated !== aRated) return bRated - aRated;
+
+    if (aRated === 1) {
+      if (sortMode === 'stars') {
+        if (b.rating !== a.rating) return b.rating - a.rating;
+        return b.reviewCount - a.reviewCount;
+      }
+      if (sortMode === 'stars_x_reviews') {
+        const scoreA = computeConsensusScore(a.rating, a.reviewCount);
+        const scoreB = computeConsensusScore(b.rating, b.reviewCount);
+        if (scoreB !== scoreA) return scoreB - scoreA;
+        if (b.rating !== a.rating) return b.rating - a.rating;
+        return b.reviewCount - a.reviewCount;
+      }
+      if (sortMode === 'most_reviewed') {
+        if (b.reviewCount !== a.reviewCount) return b.reviewCount - a.reviewCount;
+        return b.rating - a.rating;
+      }
+      if (sortMode === 'hidden_gems') {
+        if (b.hiddenGemScore !== a.hiddenGemScore) return b.hiddenGemScore - a.hiddenGemScore;
+        return b.rating - a.rating;
+      }
+      if (sortMode === 'nearest' && homeCity) {
+        const da = haversineKm(homeCity.lat, homeCity.lng, a.lat, a.lng);
+        const db = haversineKm(homeCity.lat, homeCity.lng, b.lat, b.lng);
+        if (da !== db) return da - db;
+      }
+      if (b.smartScore !== a.smartScore) return b.smartScore - a.smartScore;
+      if (b.bayesianRating !== a.bayesianRating) return b.bayesianRating - a.bayesianRating;
+      return b.reviewCount - a.reviewCount;
     }
-    if (sortMode === 'stars_x_reviews') {
-      const scoreA = computeConsensusScore(a.rating, a.reviewCount);
-      const scoreB = computeConsensusScore(b.rating, b.reviewCount);
-      if (scoreB !== scoreA) return scoreB - scoreA;
-      if (b.rating !== a.rating) return b.rating - a.rating;
-      if (viewsB !== viewsA) return viewsB - viewsA;
-      return (b.wikiSitelinks || 0) - (a.wikiSitelinks || 0);
-    }
-    if (sortMode === 'most_reviewed') {
-      if (b.reviewCount !== a.reviewCount) return b.reviewCount - a.reviewCount;
-      if (b.rating !== a.rating) return b.rating - a.rating;
-      if (viewsB !== viewsA) return viewsB - viewsA;
-      return (b.wikiSitelinks || 0) - (a.wikiSitelinks || 0);
-    }
-    if (sortMode === 'hidden_gems') {
-      if (b.hiddenGemScore !== a.hiddenGemScore) return b.hiddenGemScore - a.hiddenGemScore;
-      if (b.rating !== a.rating) return b.rating - a.rating;
-      return viewsB - viewsA;
-    }
-    if (sortMode === 'nearest' && homeCity) {
-      const da = haversineKm(homeCity.lat, homeCity.lng, a.lat, a.lng);
-      const db = haversineKm(homeCity.lat, homeCity.lng, b.lat, b.lng);
-      if (da !== db) return da - db;
-    }
-    // Default: 'smart'
-    if (b.smartScore !== a.smartScore) return b.smartScore - a.smartScore;
-    if (b.bayesianRating !== a.bayesianRating) return b.bayesianRating - a.bayesianRating;
-    return b.reviewCount - a.reviewCount;
+
+    // Fallback ordering for unrated spots: iconic curated highlights lead, then internationally notable landmarks
+    const curA = a.isCuratedHighlight ? 1 : 0;
+    const curB = b.isCuratedHighlight ? 1 : 0;
+    if (curB !== curA) return curB - curA;
+
+    const linksA = a.wikiSitelinks || 0;
+    const linksB = b.wikiSitelinks || 0;
+    const viewsA = a.wikiViews || 0;
+    const viewsB = b.wikiViews || 0;
+    const fameA = Math.log10(viewsA + 10) * 18 + Math.log10(linksA + 1) * 32;
+    const fameB = Math.log10(viewsB + 10) * 18 + Math.log10(linksB + 1) * 32;
+    if (fameB !== fameA) return fameB - fameA;
+    return viewsB - viewsA;
   });
 
   return scored.map((spot, idx) => ({

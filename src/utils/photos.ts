@@ -257,6 +257,30 @@ async function fetchWikipediaArticleGallery(
   });
 }
 
+async function fetchWikipediaSearchPhoto(query: string): Promise<string[]> {
+  return runWithWikiLimit(async () => {
+    try {
+      const url =
+        `https://de.wikipedia.org/w/api.php?action=query&origin=*&format=json` +
+        `&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=3` +
+        `&prop=pageimages&piprop=thumbnail&pithumbsize=1200`;
+      const resp = await fetch(url);
+      if (!resp.ok) return [];
+      const data = await resp.json();
+      const pages = data.query?.pages ? Object.values(data.query.pages) : [];
+      const urls: string[] = [];
+      for (const p of pages as Array<{ thumbnail?: { source?: string; width?: number; height?: number } }>) {
+        const src = p.thumbnail?.source;
+        if (!src || BAD_FILE_REGEX.test(src)) continue;
+        urls.push(src);
+      }
+      return urls.slice(0, 2);
+    } catch {
+      return [];
+    }
+  });
+}
+
 function parseWikipediaTag(tag?: string): { lang: 'de' | 'en'; title: string } | null {
   if (!tag) return null;
   const idx = tag.indexOf(':');
@@ -305,7 +329,8 @@ export function getInstantBilderbuchPhotos(spot: Spot): string[] {
 export async function resolveSpotGallery(spot: Spot): Promise<ResolvedGallery> {
   loadPersistedCache();
 
-  // 1. Live Google Places photos always take top priority
+  // 1. Live Google Places with already-attached photos take top priority;
+  // otherwise fall through to cache + Wikimedia/Wikipedia lookup for a real landmark photo
   if (spot.source === 'google_live') {
     if (spot.photoUrls && spot.photoUrls.length > 0) {
       return { photos: spot.photoUrls, attribution: 'Google Maps' };
@@ -313,11 +338,6 @@ export async function resolveSpotGallery(spot: Spot): Promise<ResolvedGallery> {
     if (spot.photoUrl) {
       return { photos: [spot.photoUrl], attribution: 'Google Maps' };
     }
-    return {
-      photos: [STATIC_CATEGORY_FALLBACKS[spot.category]],
-      attribution: 'Wikimedia Commons',
-      isFallback: true,
-    };
   }
 
   // 2. Pre-curated multi-photo HD gallery -> instant return, zero API calls!
@@ -347,11 +367,19 @@ export async function resolveSpotGallery(spot: Spot): Promise<ResolvedGallery> {
       addUnique([spot.photoUrl]);
     }
 
-    // For single-photo Wikidata spots opened in Bilderbuch, politely fetch up to 3 extra angles from their German Wikipedia page
+    // For single-photo Wikidata spots or unmatched live Google spots, politely fetch real photos from German Wikipedia
     const wikiTarget = parseWikipediaTag(spot.wikipediaTag);
     if (collected.length < 3 && wikiTarget) {
       const extraPhotos = await fetchWikipediaArticleGallery(wikiTarget.lang, wikiTarget.title, 4);
       addUnique(extraPhotos);
+    }
+    if (collected.length === 0 && spot.name) {
+      const q =
+        spot.city && spot.city !== 'Germany' && spot.city !== 'Deutschland'
+          ? `${spot.name} ${spot.city}`
+          : spot.name;
+      const searchPhotos = await fetchWikipediaSearchPhoto(q);
+      addUnique(searchPhotos);
     }
 
     if (collected.length > 0) {

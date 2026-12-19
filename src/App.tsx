@@ -98,9 +98,7 @@ export default function App() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<CategoryId | 'all'>('all');
-  const [sortMode, setSortMode] = useState<'stars' | 'stars_x_reviews' | 'hidden_gems'>(
-    'stars_x_reviews'
-  );
+  const [sortMode, setSortMode] = useState<'stars' | 'stars_x_reviews'>('stars_x_reviews');
   const [rainSafeOnly, setRainSafeOnly] = useState(false);
   const [rankingInfoOpen, setRankingInfoOpen] = useState(false);
 
@@ -115,6 +113,7 @@ export default function App() {
   const [liveRatingsById, setLiveRatingsById] = useState<Record<string, LiveRatingPatch>>({});
   const [liveExtraSpots, setLiveExtraSpots] = useState<Spot[]>([]);
   const [nextTextCursor, setNextTextCursor] = useState<LiveTextPageCursor | null>(null);
+  const [liveLoading, setLiveLoading] = useState(false);
   const [loadingMoreGoogle, setLoadingMoreGoogle] = useState(false);
   const proxyInFlightRef = useRef<{
     key: string;
@@ -293,14 +292,16 @@ export default function App() {
     setNextTextCursor(null);
   }, [proxyAreaKey]);
 
-  // Live Google ★ discovery via hidden Cloud Run proxy (never stores ratings to disk;
-  // never auto-retries on 429/403; falls back silently to static atlas if capped)
+  // Live Google 4.5★+ discovery via hidden Cloud Run proxy — runs automatically on entering the map,
+  // switching categories, drawing an area, or searching (never stores ratings to disk; never auto-retries)
   useEffect(() => {
+    if (showStart || spots.length === 0) return;
     if (!getRatingsProxyUrl()) return;
-    if (!areaSelectionRef.current && debouncedSearch.length < 3) return;
+    if (!areaSelectionRef.current && debouncedSearch.length > 0 && debouncedSearch.length < 3) return;
     if (lastProxyKeyRef.current === proxyRequestKey) return;
 
     let cancelled = false;
+    setLiveLoading(true);
     let promise: Promise<LiveAreaResult>;
     if (proxyInFlightRef.current?.key === proxyRequestKey) {
       promise = proxyInFlightRef.current.promise;
@@ -336,6 +337,7 @@ export default function App() {
         if (!cancelled) lastProxyKeyRef.current = proxyRequestKey;
       })
       .finally(() => {
+        if (!cancelled) setLiveLoading(false);
         if (proxyInFlightRef.current?.key === proxyRequestKey) {
           proxyInFlightRef.current = null;
         }
@@ -344,7 +346,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [proxyRequestKey, lang, activeCategory, debouncedSearch]);
+  }, [showStart, spots.length, proxyRequestKey, lang, activeCategory, debouncedSearch]);
 
   const handleLoadMoreGoogle = useCallback(async () => {
     if (!nextTextCursor || loadingMoreGoogle) return;
@@ -435,12 +437,11 @@ export default function App() {
     return rankSpots(qualityFiltered, sortMode);
   }, [filteredByAreaAndSearch, activeCategory, sortMode, liveRatingsById, communityById]);
 
-  // Google-First 4.5★+ Discovery Mode inside drawn areas: show only 4.5★+ rated spots cleanly,
-  // tucking unrated Wikidata spots behind a 1-tap toggle as soon as live 4.5★+ spots exist
+  // Google-First 4.5★+ Discovery Mode: lead strictly with real 4.5★+ rated spots in the sidebar
+  // (both on opening Germany view & inside drawn areas), tucking unrated spots behind a 1-tap toggle
   const { displayedSpots, ratedCountInView, unratedHiddenCount } = useMemo(() => {
     const rated = rankedSpots.filter((s) => s.rating >= MIN_QUALITY_RATING);
-    const shouldFoldUnrated =
-      Boolean(areaSelection) && !showUnratedInArea && rated.length >= 1;
+    const shouldFoldUnrated = !showUnratedInArea && rated.length >= 1;
     if (shouldFoldUnrated) {
       return {
         displayedSpots: rated,
@@ -453,7 +454,7 @@ export default function App() {
       ratedCountInView: rated.length,
       unratedHiddenCount: 0,
     };
-  }, [rankedSpots, areaSelection, showUnratedInArea]);
+  }, [rankedSpots, showUnratedInArea]);
 
   useEffect(() => {
     setVisibleCount(40);
@@ -838,18 +839,6 @@ export default function App() {
 
               <button
                 type="button"
-                onClick={() => setSortMode('hidden_gems')}
-                className={`transition ${
-                  sortMode === 'hidden_gems'
-                    ? 'font-semibold text-[#111318]'
-                    : 'text-[#8A909E] hover:text-[#111318]'
-                }`}
-              >
-                {t.workspace.hiddenGems}
-              </button>
-
-              <button
-                type="button"
                 onClick={() => setRankingInfoOpen((v) => !v)}
                 aria-label={t.workspace.rankingInfoAria}
                 className="text-[#9CA3AF] transition hover:text-[#111318]"
@@ -882,23 +871,11 @@ export default function App() {
                   </strong>{' '}
                   {t.workspace.rankingStarsBody}
                 </p>
-                <p className="mt-1.5">
-                  <strong className="font-semibold text-[#111318]">
-                    {t.workspace.rankingGemsTitle}
-                  </strong>{' '}
-                  {t.workspace.rankingGemsBody}
-                </p>
-                <p className="mt-1.5">
-                  <strong className="font-semibold text-[#111318]">
-                    {t.workspace.rankingReadersTitle}
-                  </strong>{' '}
-                  {t.workspace.rankingReadersBody}
-                </p>
               </div>
             )}
           </div>
 
-          {loading ? (
+          {loading || (liveLoading && ratedCountInView === 0 && !showUnratedInArea) ? (
             <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-x-4 sm:gap-y-5">
               {[1, 2, 3, 4, 5, 6].map((n) => (
                 <div key={n}>
@@ -1030,7 +1007,7 @@ export default function App() {
                 </button>
               )}
 
-              {Boolean(areaSelection) && showUnratedInArea && ratedCountInView >= 1 && (
+              {showUnratedInArea && ratedCountInView >= 1 && (
                 <button
                   type="button"
                   onClick={() => setShowUnratedInArea(false)}
@@ -1063,7 +1040,7 @@ export default function App() {
       >
         <MapCanvas
           lang={lang}
-          spots={displayedSpots}
+          spots={areaSelection ? displayedSpots : rankedSpots}
           savedSpots={savedSpots}
           savedIds={savedIds}
           hoveredSpotId={hoveredSpotId}
@@ -1109,7 +1086,7 @@ export default function App() {
         activeCategory={activeCategory}
         sortMode={sortMode}
         onSortModeChange={(mode) => {
-          setSortMode(mode);
+          setSortMode(mode === 'stars' ? 'stars' : 'stars_x_reviews');
           setBilderbuchStartIdx(0);
         }}
         savedIds={savedIds}

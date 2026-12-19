@@ -1,7 +1,6 @@
 import type { AreaSelection, CategoryId, RegionId, Spot, WeatherMode } from '../types';
 import type { Lang } from '../i18n';
 import { haversineKm, isSpotInArea } from './ranking';
-import { STATIC_CATEGORY_THUMB_FALLBACKS } from './photos';
 
 export const MIN_QUALITY_RATING = 4.5;
 
@@ -349,7 +348,11 @@ function reconcilePlacesWithAtlas(
       } else if (matchKind === 'token' && distKm <= 0.55) {
         candidates.push({ spot, lp, score: distKm * 0.5 + 0.2 });
       } else if (matchKind === 'none' && distKm <= 0.08) {
-        candidates.push({ spot, lp, score: distKm + 0.8 });
+        const kindA = getKindGroup(normalizeName(spot.name));
+        const kindB = getKindGroup(normalizeName(lp.name));
+        if (kindA === -1 || kindB === -1 || kindA === kindB) {
+          candidates.push({ spot, lp, score: distKm + 0.8 });
+        }
       }
     }
   }
@@ -379,7 +382,6 @@ function reconcilePlacesWithAtlas(
 
     const category = mapGoogleCategory(lp, activeCategory);
     const city = extractCityFromAddress(lp.shortAddress);
-    const thumb = STATIC_CATEGORY_THUMB_FALLBACKS[category];
 
     extraSpots.push({
       id: `g-${lp.id}`,
@@ -407,9 +409,11 @@ function reconcilePlacesWithAtlas(
       googleMapsUrl:
         lp.googleMapsUri ||
         `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lp.name} ${city}`)}`,
-      photoUrl: thumb,
-      thumbUrl: thumb,
-      photoUrls: [thumb],
+      // Leave blank so SpotPhoto / Bilderbuch resolves the real high-res Wikimedia photo for this landmark
+      photoUrl: '',
+      thumbUrl: '',
+      photoUrls: [],
+      wikipediaTag: `de:${lp.name}`,
       reviews: [],
     });
   }
@@ -434,13 +438,26 @@ export async function fetchLiveAreaRatings(params: {
   const { areaSelection, category, searchQuery, lang, candidateSpots } = params;
   const trimmed = searchQuery.trim();
 
-  if (!areaSelection && trimmed.length < 3) {
-    return { patches: {}, extraSpots: [], nextTextPage: null };
-  }
-
   const payloads: Array<{ kind: 'nearby' | 'text'; payload: Record<string, unknown> }> = [];
 
-  if (areaSelection && category === 'all' && !trimmed) {
+  if (!areaSelection && !trimmed) {
+    // Opening full-Germany view (or nationwide category view): fetch top 4.5★+ icons live
+    const query =
+      category === 'all'
+        ? lang === 'de'
+          ? 'berühmteste Sehenswürdigkeiten Deutschland'
+          : 'most famous landmarks Germany'
+        : `${CATEGORY_PROXY_QUERIES[lang][category]} ${lang === 'de' ? 'Deutschland' : 'Germany'}`;
+    payloads.push({
+      kind: 'text',
+      payload: {
+        mode: 'text',
+        textQuery: query,
+        lang,
+        strictBounds: false,
+      },
+    });
+  } else if (areaSelection && category === 'all' && !trimmed) {
     const circle = areaToCircle(areaSelection);
     const bounds = areaToBounds(areaSelection);
 

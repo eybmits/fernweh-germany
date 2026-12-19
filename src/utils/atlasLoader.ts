@@ -101,7 +101,9 @@ export function decodeCompactAtlas(data: CompactAtlasPayload): Spot[] {
     const lng = Number(r[6]);
     const rawCuratedFlag = Number(r[7]) > 0;
     const wikiSitelinks = Number(r[9]) || 0;
-    const wikiViews = isV2 ? Number(r[10]) || 0 : 0;
+    const rawWikiViews = isV2 ? Number(r[10]) || 0 : 0;
+    // Discard corrupted redirect/city-page view counts on obscure <=3-language Wikidata stubs (e.g. König-Wilhelm-Turm, Lichtenturm)
+    const wikiViews = !rawCuratedFlag && wikiSitelinks <= 3 && rawWikiViews > 15000 ? 0 : rawWikiViews;
 
     const photoSlot = isV2 ? r[11] : r[10];
     const rawPhotos = Array.isArray(photoSlot)
