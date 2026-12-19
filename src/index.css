@@ -188,46 +188,6 @@
   }
 }
 
-@keyframes gentlePopIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes pulseRing {
-  0% {
-    transform: translate(-50%, -50%) scale(0.45);
-    opacity: 0.75;
-  }
-  100% {
-    transform: translate(-50%, -50%) scale(1.25);
-    opacity: 0;
-  }
-}
-
-@keyframes progressFillY {
-  from {
-    transform: scaleY(0);
-  }
-  to {
-    transform: scaleY(1);
-  }
-}
-
-@keyframes ringProgress {
-  from {
-    stroke-dashoffset: 34.56;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
 @keyframes mapBeaconRipple {
   0% {
     transform: scale(0.45);
@@ -236,26 +196,6 @@
   100% {
     transform: scale(2.9);
     opacity: 0;
-  }
-}
-
-@keyframes radiusRadarWave {
-  0% {
-    transform: scale(0.14);
-    opacity: 0.42;
-  }
-  100% {
-    transform: scale(1);
-    opacity: 0;
-  }
-}
-
-@keyframes dashOrbit {
-  from {
-    stroke-dashoffset: 0;
-  }
-  to {
-    stroke-dashoffset: -44;
   }
 }
 
@@ -331,38 +271,12 @@
   animation: sketchLoopFill 0.16s ease 0.24s forwards;
 }
 
-.animate-ring-progress {
-  animation: ringProgress linear forwards;
-}
-
 .animate-map-beacon {
   transform-origin: 0 0;
   animation: mapBeaconRipple 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
-.animate-radius-radar {
-  transform-origin: 0 0;
-  animation: radiusRadarWave 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-}
-
-.animate-dash-orbit {
-  animation: dashOrbit 6s linear infinite;
-}
-
 .animate-progress-fill {
   transform-origin: left;
   animation: progressFill linear forwards;
-}
-
-.animate-progress-fill-y {
-  transform-origin: top;
-  animation: progressFillY linear forwards;
-}
-
-.animate-gentle-pop {
-  animation: gentlePopIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.animate-pulse-ring {
-  animation: pulseRing 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
