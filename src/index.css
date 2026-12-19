@@ -294,27 +294,41 @@
   }
 }
 
+@keyframes pillWipeRight {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0% 0 0);
+  }
+}
+
+.animate-pill-wipe {
+  will-change: clip-path;
+  animation: pillWipeRight linear forwards;
+}
+
 .animate-sketch-stroke {
   stroke-dasharray: 100 100;
   stroke-dashoffset: 100;
-  animation: sketchLoopStroke 1.35s cubic-bezier(0.32, 0.05, 0.22, 1) 0.42s forwards;
+  animation: sketchLoopStroke 1.05s cubic-bezier(0.32, 0.05, 0.22, 1) 0.28s forwards;
 }
 
 .animate-sketch-pen {
   stroke-dasharray: 0.1 100.2;
   stroke-dashoffset: 0;
   opacity: 0;
-  animation: sketchPenTip 1.35s cubic-bezier(0.32, 0.05, 0.22, 1) 0.42s forwards;
+  animation: sketchPenTip 1.05s cubic-bezier(0.32, 0.05, 0.22, 1) 0.28s forwards;
 }
 
 .animate-sketch-fill {
   opacity: 0;
-  animation: sketchLoopFill 0.48s ease 1.48s forwards;
+  animation: sketchLoopFill 0.38s ease 1.12s forwards;
 }
 
 .animate-sketch-anchor {
   opacity: 0;
-  animation: sketchLoopFill 0.2s ease 0.36s forwards;
+  animation: sketchLoopFill 0.16s ease 0.24s forwards;
 }
 
 .animate-ring-progress {

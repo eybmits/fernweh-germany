@@ -18,7 +18,7 @@ interface StartPageProps {
   onEnterBilderbuch: (spotId?: string) => void;
 }
 
-const STEP_DURATIONS_MS = [3800, 4100, 4800] as const;
+const STEP_DURATIONS_MS = [2600, 3100, 3400] as const;
 
 const GERMANY_BOUNDS: [[number, number], [number, number]] = [
   [47.32, 6.0],
@@ -152,12 +152,12 @@ export function StartPage({
       setDemoHearted(false);
       return;
     }
-    const t1 = window.setTimeout(() => setDemoHearted(true), 1200);
+    const t1 = window.setTimeout(() => setDemoHearted(true), 800);
     const t2 = window.setTimeout(() => {
       setDemoHearted(false);
       setExplorePhotoIdx(1);
-    }, 2400);
-    const t3 = window.setTimeout(() => setDemoHearted(true), 3500);
+    }, 1700);
+    const t3 = window.setTimeout(() => setDemoHearted(true), 2500);
     return () => {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
@@ -317,13 +317,13 @@ export function StartPage({
       ? {
           transformOrigin: '0 0',
           transform: `translate3d(${camera.tx.toFixed(1)}px, ${camera.ty.toFixed(1)}px, 0) scale(${CAMERA_ZOOM_SCALE})`,
-          transition: 'transform 820ms cubic-bezier(0.22, 1, 0.36, 1)',
+          transition: 'transform 680ms cubic-bezier(0.22, 1, 0.36, 1)',
           willChange: 'transform',
         }
       : {
           transformOrigin: '0 0',
           transform: 'translate3d(0px, 0px, 0) scale(1)',
-          transition: 'transform 820ms cubic-bezier(0.22, 1, 0.36, 1)',
+          transition: 'transform 680ms cubic-bezier(0.22, 1, 0.36, 1)',
           willChange: 'transform',
         };
 
@@ -424,7 +424,7 @@ export function StartPage({
             )}
           </h1>
 
-          {/* Tactile Editorial Pill Switcher with Circular Watch-Style Timer Ring */}
+          {/* Tactile Editorial Pill Switcher with Full-Button Left-to-Right Fill Sweep */}
           <div className="mt-7 flex flex-wrap gap-2 sm:mt-9">
             {pillLabels.map((label, idx) => {
               const active = step === idx;
@@ -433,49 +433,23 @@ export function StartPage({
                   key={label}
                   type="button"
                   onClick={() => handleSelectStep(idx as 0 | 1 | 2)}
-                  className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[12.5px] font-medium transition-all duration-300 sm:text-[13px] ${
+                  className={`relative inline-flex items-center justify-center overflow-hidden rounded-full border px-3.5 py-2 text-[12.5px] font-medium whitespace-nowrap transition-colors duration-250 sm:text-[13px] ${
                     active
-                      ? 'border-[#18241E] bg-[#18241E] text-[#F6F3EC] shadow-sm'
-                      : 'border-[#18241E]/20 bg-[#FBF8F1]/65 text-[#4A554E] hover:border-[#18241E]/45 hover:text-[#18241E]'
+                      ? 'border-[#18241E] bg-[#EAE4D7] text-[#18241E] shadow-xs'
+                      : 'border-[#18241E]/20 bg-[#FBF8F1]/70 text-[#4A554E] hover:border-[#18241E]/45 hover:text-[#18241E]'
                   }`}
                 >
-                  {active ? (
-                    <svg
-                      viewBox="0 0 16 16"
-                      className="h-3.5 w-3.5 shrink-0 -rotate-90"
-                      aria-hidden="true"
-                    >
-                      <circle
-                        cx="8"
-                        cy="8"
-                        r="5.5"
-                        fill="none"
-                        stroke="rgba(246, 243, 236, 0.24)"
-                        strokeWidth="1.75"
-                      />
-                      <circle
-                        key={`ring-${step}-${stepNonce}`}
-                        cx="8"
-                        cy="8"
-                        r="5.5"
-                        fill="none"
-                        stroke="#E39B7E"
-                        strokeWidth="1.75"
-                        strokeLinecap="round"
-                        strokeDasharray="34.56"
-                        className="animate-ring-progress"
-                        style={{ animationDuration: `${STEP_DURATIONS_MS[idx]}ms` }}
-                      />
-                    </svg>
-                  ) : (
+                  <span>{label}</span>
+                  {active && (
                     <span
-                      className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center"
+                      key={`wipe-${step}-${stepNonce}`}
                       aria-hidden="true"
+                      className="animate-pill-wipe pointer-events-none absolute inset-0 inline-flex items-center justify-center bg-[#18241E] text-[#F6F3EC]"
+                      style={{ animationDuration: `${STEP_DURATIONS_MS[idx]}ms` }}
                     >
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#18241E]/25" />
+                      {label}
                     </span>
                   )}
-                  <span>{label}</span>
                 </button>
               );
             })}
@@ -687,7 +661,7 @@ export function StartPage({
                           <div
                             key={`story-${explorePhotoIdx}-${stepNonce}`}
                             className="animate-progress-fill h-full w-full rounded-full bg-[#FBF8F1]"
-                            style={{ animationDuration: '2400ms' }}
+                            style={{ animationDuration: '1700ms' }}
                           />
                         )}
                       </div>
